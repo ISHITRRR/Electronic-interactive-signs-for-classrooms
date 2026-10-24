@@ -1,0 +1,34 @@
+services:
+  api:
+    build: .
+    container_name: door-plates-api
+    ports:
+      - "8000:8000"
+    environment:
+      #передаем адрес базы данных в FastAPI
+      - DATABASE_URL=postgresql://admin:secret@db:5432/doorplates
+    depends_on:
+      - db  #API запустится только после базы
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    container_name: door-plates-db
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=doorplates
+    ports:
+      - "5432:5432" #пробрасываем порт, чтобы можно было зайти снаружи (например, через DBeaver)
+    volumes:
+      - pgdata:/var/lib/postgresql/data #чтобы данные не терялись
+    restart: unless-stopped
+
+volumes:
+  pgdata: #объявляем volume
