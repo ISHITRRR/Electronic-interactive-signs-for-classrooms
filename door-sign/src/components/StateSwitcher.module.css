@@ -1,0 +1,51 @@
+/* Dev-переключатель состояний. В продакшен-сборку не попадает:
+   компонент рендерится только при import.meta.env.DEV. */
+
+.switcher {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(17, 20, 24, 0.86);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.25);
+  font-family: Arial, 'Segoe UI', sans-serif;
+}
+
+.button {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.button:focus-visible {
+  outline: 2px solid #28be46;
+  outline-offset: 2px;
+}
+
+.active {
+  background: #28be46;
+  color: #fff;
+}
+
+.active:hover {
+  background: #1fa23b;
+  color: #fff;
+}
