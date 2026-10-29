@@ -1,0 +1,630 @@
+/* =========================================================================
+   Электронная табличка аудитории ТПУ.
+   Токены и размеры перенесены из index.html один в один.
+   ========================================================================= */
+
+.board {
+  /* ---------- палитра ---------- */
+  --green: #28be46;
+  --green-600: #1fa23b;
+  --green-700: #16802e;
+  --green-050: #eaf9ee;
+  --green-100: #d2f0da;
+  --ink: #000000;
+  --ink-soft: #3b3f45;
+  --muted: #6b7280;
+  --muted-2: #8a9099;
+  --line: #e4e7ec;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --red: #e23b3b;
+  --red-050: #fdecec;
+
+  /* ---------- метрика ---------- */
+  --pad: clamp(20px, 3vw, 60px);
+  --gap: clamp(14px, 1.5vw, 28px);
+  --radius: 12px;
+
+  /* ---------- типографика ---------- */
+  --fs-eyebrow: clamp(11px, 0.8vw, 16px);
+  --fs-org: clamp(14px, 1.05vw, 21px);
+  --fs-room: clamp(44px, 5vw, 104px);
+  --fs-clock: clamp(32px, 3.3vw, 70px);
+  --fs-date: clamp(14px, 1.05vw, 22px);
+  --fs-status: clamp(28px, 2.7vw, 56px);
+  --fs-status-sub: clamp(12px, 0.85vw, 17px);
+  --fs-time: clamp(28px, 2.5vw, 52px);
+  --fs-discipline: clamp(23px, 2vw, 42px);
+  --fs-body: clamp(15px, 1.1vw, 24px);
+  --fs-small: clamp(12px, 0.85vw, 18px);
+
+  /* ALS Sirius подключается в src/styles/fonts.css и стоит первым:
+     локально установленный «ALS TPU» не должен перебивать веб-шрифт,
+     иначе на разных машинах табличка выглядит по-разному. */
+  --font-sans: 'ALS Sirius', 'ALS TPU', Arial, 'Helvetica Neue', Helvetica, 'Segoe UI',
+    sans-serif;
+
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 2300px;
+  display: grid;
+  grid-template-rows: auto auto auto auto;
+  gap: var(--gap);
+  padding: calc(var(--pad) + 7px) var(--pad) var(--pad);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: clamp(12px, 1.4vw, 22px);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 70px rgba(16, 24, 40, 0.1);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.board *,
+.board *::before,
+.board *::after {
+  box-sizing: border-box;
+}
+
+.board img {
+  max-width: 100%;
+}
+
+/* Зелёная полоса ТПУ по верхней кромке. */
+.topline {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 7px;
+  background: var(--green);
+  z-index: 20;
+}
+
+/* Декоративное поле изометрических кубов (не логотип). */
+.brandPattern {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='80'%20height='80'%20viewBox='0%200%2080%2080'%3E%3Cpolygon%20points='40,30%2054,38%2040,46%2026,38'%20fill='%23EEF7F1'/%3E%3Cpolygon%20points='26,38%2040,46%2040,60%2026,52'%20fill='%23F4F6F8'/%3E%3Cpolygon%20points='54,38%2040,46%2040,60%2054,52'%20fill='%23E9F2EC'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: clamp(54px, 4.4vw, 92px) auto;
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.header,
+.hero,
+.lessons,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- шапка ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  flex-wrap: wrap;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.2vw, 24px);
+  flex-wrap: wrap;
+}
+
+.identityLogo {
+  flex: none;
+  width: clamp(150px, 12vw, 250px);
+  height: auto;
+  display: block;
+}
+
+.identityDivider {
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+  min-height: clamp(30px, 2.4vw, 48px);
+  background: var(--line);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--fs-org);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green-700);
+}
+
+.clock {
+  text-align: right;
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+}
+
+.clockTime {
+  font-size: var(--fs-clock);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.clockDate {
+  font-size: var(--fs-date);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.clockUpdated {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---------- номер аудитории и статус ---------- */
+.hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gap);
+  flex-wrap: wrap;
+}
+
+.room {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.roomName {
+  margin: 0;
+  font-size: var(--fs-room);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.roomMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.7em;
+  margin: 0;
+  font-size: var(--fs-date);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.roomMeta .dot {
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--green);
+  flex: none;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1vw, 20px);
+  border-radius: var(--radius);
+  padding: clamp(14px, 1.3vw, 26px) clamp(22px, 2.1vw, 44px);
+  flex: none;
+  color: #fff;
+}
+
+/* Тон статуса задаётся состоянием: красный / зелёный / серый. */
+.statusBusy {
+  background: var(--red);
+}
+
+.statusFree {
+  background: var(--green-600);
+}
+
+.statusIdle {
+  background: #e9ebef;
+  color: var(--ink-soft);
+}
+
+.statusDot {
+  flex: none;
+  width: clamp(12px, 0.95vw, 18px);
+  height: clamp(12px, 0.95vw, 18px);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.statusBusy .statusDot,
+.statusFree .statusDot {
+  background: #fff;
+  animation: pulse 2s ease-out infinite;
+}
+
+.statusIdle .statusDot {
+  background: var(--muted-2);
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(255, 255, 255, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+.statusBody {
+  display: grid;
+  gap: 3px;
+}
+
+.statusText {
+  font-size: var(--fs-status);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.statusSub {
+  font-size: var(--fs-status-sub);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.statusIdle .statusSub {
+  color: var(--muted);
+}
+
+/* ---------- занятия ---------- */
+.lessons {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: var(--gap);
+  align-items: stretch;
+  min-height: 0;
+}
+
+/* Состояния без текущей пары отдают весь ряд одному блоку. */
+.lessonsSingle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lesson {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius);
+  padding: clamp(18px, 1.7vw, 34px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.lessonCurrent {
+  border: 2px solid var(--green);
+  background: var(--green-050);
+}
+
+.lessonNext {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.lessonHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(10px, 0.9vw, 18px);
+}
+
+.chip {
+  font-size: var(--fs-small);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.42em 0.9em;
+  border-radius: 999px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chipNow {
+  background: var(--green);
+  color: #fff;
+}
+
+.chipNext {
+  background: #e9ebef;
+  color: var(--muted);
+}
+
+.lessonTime {
+  font-size: var(--fs-time);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.lessonNext .lessonTime {
+  color: var(--ink-soft);
+}
+
+.lessonDiscipline {
+  margin: 0 0 clamp(12px, 1.1vw, 22px);
+  font-size: var(--fs-discipline);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.lessonNext .lessonDiscipline {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.lessonRows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: clamp(10px, 0.9vw, 18px);
+  row-gap: clamp(9px, 0.75vw, 15px);
+  margin-top: auto;
+}
+
+.row {
+  display: contents;
+}
+
+.rowLabel {
+  font-size: var(--fs-small);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lessonCurrent .rowLabel {
+  color: var(--green-700);
+}
+
+.rowValue {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.lessonNext .rowValue {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* ---------- прогресс текущей пары ---------- */
+.progress {
+  margin-top: clamp(14px, 1.2vw, 24px);
+}
+
+.progressTrack {
+  height: clamp(6px, 0.5vw, 10px);
+  border-radius: 999px;
+  background: var(--green-100);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--green-600), var(--green));
+  border-radius: 999px;
+  transition: transform 600ms ease-out;
+}
+
+.progressMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.progressNote {
+  color: var(--green-700);
+}
+
+/* ---------- блок «свободно» вместо текущей пары ---------- */
+.freeCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: clamp(180px, 16vw, 320px);
+  border-radius: var(--radius);
+  padding: clamp(18px, 1.7vw, 34px);
+  border: 2px solid var(--green);
+  background: var(--green-050);
+}
+
+.freeHeadline {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 68px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--green-700);
+}
+
+/* Время начала следующей пары внутри заголовка «Свободно до 16:30». */
+.freeHeadline .freeTime {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.freeSub {
+  margin: clamp(8px, 0.8vw, 16px) 0 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* ---------- заглушки ---------- */
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: clamp(180px, 16vw, 320px);
+  border-radius: var(--radius);
+  padding: clamp(18px, 1.7vw, 34px);
+  border: 1px dashed var(--line);
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.placeholderTitle {
+  margin: 0;
+  font-size: var(--fs-discipline);
+  font-weight: 800;
+  line-height: 1.12;
+  color: var(--muted);
+}
+
+.placeholderSub {
+  margin: clamp(6px, 0.6vw, 12px) 0 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--muted-2);
+}
+
+/* Крупная заглушка «нет данных» на всю ширину ряда. */
+.noDataCard {
+  align-items: center;
+  min-height: clamp(220px, 20vw, 380px);
+  border-style: dashed;
+}
+
+.noDataTitle {
+  font-size: clamp(28px, 2.8vw, 58px);
+  color: var(--ink-soft);
+}
+
+/* ---------- подвал с QR ---------- */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  border-top: 1px solid var(--line);
+  padding-top: clamp(14px, 1.3vw, 24px);
+}
+
+.qr {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.2vw, 24px);
+  min-width: 0;
+}
+
+.qrImg {
+  flex: none;
+  width: clamp(80px, 6.6vw, 124px);
+  height: auto;
+  display: block;
+}
+
+.qrText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.qrTitle {
+  font-size: clamp(16px, 1.3vw, 26px);
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.qrSub {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---------- адаптив ---------- */
+@media (max-width: 1024px) {
+  .lessons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brandPattern {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .header {
+    align-items: flex-start;
+  }
+
+  .clock {
+    text-align: left;
+    justify-items: start;
+  }
+
+  .hero {
+    align-items: stretch;
+  }
+
+  .status {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .lessonRows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board *,
+  .board *::before,
+  .board *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
