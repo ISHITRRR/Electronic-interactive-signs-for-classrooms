@@ -9,22 +9,31 @@ const TONE_CLASS: Record<StatusView['tone'], string> = {
 
 export interface SignHeroProps {
   roomName: string;
-  roomKind: string;
-  capacity: number;
+  roomKind?: string;
+  capacity?: number;
   status: StatusView;
 }
 
 /** Номер аудитории, её характеристики и цветная плашка статуса. */
 export function SignHero({ roomName, roomKind, capacity, status }: SignHeroProps) {
+  const meta = [roomKind, capacity ? `Мест: ${capacity}` : undefined].filter(
+    (part): part is string => Boolean(part),
+  );
+
   return (
     <section className={styles.hero} aria-label="Аудитория и статус">
       <div className={styles.room}>
         <h1 className={styles.roomName}>АУД. {roomName}</h1>
-        <p className={styles.roomMeta}>
-          <span>{roomKind}</span>
-          <span className={styles.dot} aria-hidden="true" />
-          <span>Мест: {capacity}</span>
-        </p>
+        {meta.length > 0 && (
+          <p className={styles.roomMeta}>
+            {meta.map((part, i) => (
+              <span key={part} style={{ display: 'contents' }}>
+                {i > 0 && <span className={styles.dot} aria-hidden="true" />}
+                <span>{part}</span>
+              </span>
+            ))}
+          </p>
+        )}
       </div>
 
       <div

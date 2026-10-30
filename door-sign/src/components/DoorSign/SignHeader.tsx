@@ -2,19 +2,17 @@ import styles from './DoorSign.module.css';
 import { formatDate, formatTime } from '../../utils/time';
 
 export interface SignHeaderProps {
-  /** Подразделение: «Кибернетический центр». */
-  building: string;
-  /** Текущее время устройства. */
+  /** Корпус / подразделение. Не пришло с сервера — строка и разделитель скрываются. */
+  building?: string;
+  /** Текущее время. */
   now: Date;
-  /** Момент последней синхронизации с сервером (ISO 8601). */
-  updatedAt: string;
+  /** Момент, на который сервер посчитал статус (ISO). */
+  updatedAt?: string;
   logoSrc: string;
 }
 
-/** Шапка: логотип ТПУ, подразделение, часы и отметка синхронизации. */
+/** Шапка: логотип ТПУ, корпус, часы и отметка обновления. */
 export function SignHeader({ building, now, updatedAt, logoSrc }: SignHeaderProps) {
-  const updatedLabel = formatTime(new Date(updatedAt));
-
   return (
     <header className={styles.header}>
       <div className={styles.identity}>
@@ -25,14 +23,18 @@ export function SignHeader({ building, now, updatedAt, logoSrc }: SignHeaderProp
           width={1069}
           height={277}
         />
-        <span className={styles.identityDivider} aria-hidden="true" />
-        <p className={styles.eyebrow}>{building}</p>
+        {building && (
+          <>
+            <span className={styles.identityDivider} aria-hidden="true" />
+            <p className={styles.eyebrow}>{building}</p>
+          </>
+        )}
       </div>
 
       <div className={styles.clock} aria-live="off">
         <div className={styles.clockTime}>{formatTime(now)}</div>
         <div className={styles.clockDate}>{formatDate(now)}</div>
-        <div className={styles.clockUpdated}>обновлено {updatedLabel}</div>
+        {updatedAt && <div className={styles.clockUpdated}>обновлено {formatTime(updatedAt)}</div>}
       </div>
     </header>
   );

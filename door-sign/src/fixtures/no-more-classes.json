@@ -1,0 +1,8 @@
+{
+  "auditorium": { "id": 315, "number": "315", "type": "Компьютерный класс", "seats": 24 },
+  "status": "no_more_classes",
+  "busy_until": "2026-10-07T14:35:00+07:00",
+  "updated_at": "2026-10-07T16:00:00+07:00",
+  "current_lesson": null,
+  "next_lesson": null
+}

@@ -1,109 +1,121 @@
-import { useEffect, useState } from 'react';
-import type { RoomStatus, ScheduleData } from '../types/schedule';
-import { MOCK_DATA } from '../mocks/scheduleMocks';
-
-/** Как часто табличка опрашивает бэкенд (мс). */
-const POLL_INTERVAL_MS = 60_000;
+import { useEffect, useRef, useState } from 'react';
+import type { ScheduleData } from '../types/schedule';
+import type { DataSource } from '../config';
+import { fetchSchedule } from '../api/client';
+import { mapSchedule } from '../api/mapSchedule';
+import { decideOnFailure, nextPollDelay, noDataFor, POLL_INTERVAL_MS } from '../api/polling';
+import { FIXTURE_SCENARIOS } from '../fixtures';
 
 export interface UseScheduleDataOptions {
-  /** Принудительно показать конкретное состояние (dev-переключатель). */
-  forcedStatus?: RoomStatus;
-  /** Интервал опроса бэкенда. */
+  /** Откуда брать данные: живой сервер или фикстуры. */
+  source: DataSource;
+  /** Адрес бэкенда — для source = 'api'. */
+  baseUrl: string;
+  /** Какую фикстуру показать — для source = 'fixtures'. */
+  fixtureId?: string;
   pollIntervalMs?: number;
 }
 
 export interface UseScheduleDataResult {
   data: ScheduleData;
+  /** Первый запрос ещё не завершился. */
   isLoading: boolean;
+  /** Последняя ошибка; null, если последний запрос успешен. */
   error: Error | null;
-  /** Принудительно перезапросить расписание. */
   refetch: () => void;
 }
 
+function asError(err: unknown): Error {
+  return err instanceof Error ? err : new Error(String(err));
+}
+
+/** Данные из фикстуры, прогнанные через тот же маппер, что и ответ сервера. */
+function fromFixture(roomId: string, fixtureId: string | undefined) {
+  const scenario = FIXTURE_SCENARIOS.find((s) => s.id === fixtureId) ?? FIXTURE_SCENARIOS[0];
+  if (scenario.response === null) {
+    return { data: noDataFor(roomId), error: new Error('Фикстура: имитация обрыва связи') };
+  }
+  try {
+    return { data: mapSchedule(scenario.response), error: null };
+  } catch (err) {
+    return { data: noDataFor(roomId), error: asError(err) };
+  }
+}
+
 /**
- * Источник данных для таблички.
+ * Источник данных таблички.
  *
- * Сейчас отдаёт моки, интерфейс уже итоговый: когда появится API,
- * меняется только тело fetchSchedule — компонент трогать не нужно.
+ * Режим api: опрашивает сервер раз в минуту и сразу после границы пары.
+ * Короткие сбои сети переживает на последних данных (до 3 минут),
+ * дальше — NO_DATA. Режим fixtures: отдаёт выбранную фикстуру, без сети.
  */
 export function useScheduleData(
   roomId: string,
-  options: UseScheduleDataOptions = {},
+  { source, baseUrl, fixtureId, pollIntervalMs = POLL_INTERVAL_MS }: UseScheduleDataOptions,
 ): UseScheduleDataResult {
-  const { forcedStatus, pollIntervalMs = POLL_INTERVAL_MS } = options;
-
-  const [data, setData] = useState<ScheduleData>(MOCK_DATA.OCCUPIED);
-  const [isLoading, setIsLoading] = useState(false);
+  const [data, setData] = useState<ScheduleData>(() => noDataFor(roomId));
+  const [isLoading, setIsLoading] = useState(source === 'api');
   const [error, setError] = useState<Error | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
+  // Последние успешные данные — нужны, чтобы пережить короткий обрыв связи.
+  const lastGood = useRef<{ data: ScheduleData; at: number } | null>(null);
+
   useEffect(() => {
-    // Режим разработки: состояние задано переключателем, запрос не нужен.
-    if (forcedStatus) {
-      setData(MOCK_DATA[forcedStatus]);
+    if (source === 'fixtures') {
+      const result = fromFixture(roomId, fixtureId);
+      setData(result.data);
+      setError(result.error);
       setIsLoading(false);
-      setError(null);
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
+    let timer: number | undefined;
+
+    const schedule = (delay: number) => {
+      if (!controller.signal.aborted) timer = window.setTimeout(load, delay);
+    };
 
     const load = async () => {
-      setIsLoading(true);
       try {
-        const schedule = await fetchSchedule(roomId);
-        if (!cancelled) {
-          setData(schedule);
-          setError(null);
-        }
+        const fresh = await fetchSchedule(roomId, { baseUrl, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        lastGood.current = { data: fresh, at: Date.now() };
+        setData(fresh);
+        setError(null);
+        schedule(nextPollDelay(fresh, Date.now(), pollIntervalMs));
       } catch (err) {
-        if (!cancelled) {
-          // Сеть недоступна — показываем заглушку вместо устаревшего расписания.
-          setError(err instanceof Error ? err : new Error(String(err)));
-          setData((prev) => ({ ...prev, status: 'NO_DATA' }));
-        }
+        if (controller.signal.aborted) return;
+        const decision = decideOnFailure({
+          roomId,
+          error: err,
+          previous: lastGood.current?.data ?? null,
+          lastSuccessAt: lastGood.current?.at ?? null,
+          now: Date.now(),
+        });
+        // eslint-disable-next-line no-console
+        console.warn('[DoorSign] не удалось получить расписание:', err);
+        setData(decision.data);
+        setError(asError(err));
+        schedule(decision.retryInMs);
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     void load();
-    const timer = window.setInterval(load, pollIntervalMs);
 
     return () => {
-      cancelled = true;
-      window.clearInterval(timer);
+      controller.abort();
+      window.clearTimeout(timer);
     };
-  }, [roomId, forcedStatus, pollIntervalMs, reloadToken]);
+  }, [roomId, source, baseUrl, fixtureId, pollIntervalMs, reloadToken]);
 
   return {
     data,
     isLoading,
     error,
-    refetch: () => setReloadToken((token) => token + 1),
+    refetch: () => setReloadToken((t) => t + 1),
   };
-}
-
-/**
- * Загрузка расписания аудитории.
- *
- * TODO: Подключить реальный API бэкенда здесь.
- *
- * Ожидаемый контракт:
- *   GET /api/rooms/{roomId}/schedule  ->  ScheduleData (см. src/types/schedule.ts)
- *
- * Бэкенд сам вычисляет поле status по серверному времени — на табличке
- * не должно быть бизнес-логики «идёт пара / не идёт», иначе расхождение
- * часов устройства даст неверный статус.
- *
- * const response = await fetch(`${import.meta.env.VITE_API_URL}/rooms/${roomId}/schedule`, {
- *   headers: { Accept: 'application/json' },
- *   signal: AbortSignal.timeout(10_000),
- * });
- * if (!response.ok) throw new Error(`Schedule request failed: ${response.status}`);
- * return (await response.json()) as ScheduleData;
- */
-async function fetchSchedule(roomId: string): Promise<ScheduleData> {
-  void roomId;
-  return MOCK_DATA.OCCUPIED;
 }

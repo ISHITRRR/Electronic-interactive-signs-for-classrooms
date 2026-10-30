@@ -2,9 +2,11 @@ import type { ReactNode } from 'react';
 import styles from './DoorSign.module.css';
 import type { RoomStatus, ScheduleData } from '../../types/schedule';
 import { useClock } from '../../hooks/useClock';
+import { formatTime } from '../../utils/time';
 import { getStatusView } from './statusConfig';
 import { SignHeader } from './SignHeader';
 import { SignHero } from './SignHero';
+import { CurrentLessons } from './CurrentLessons';
 import { LessonCard } from './LessonCard';
 import { FreeCard } from './FreeCard';
 import { PlaceholderCard } from './PlaceholderCard';
@@ -15,71 +17,64 @@ const DEFAULT_QR = '/assets/room-qr.png';
 
 export interface DoorSignProps {
   data: ScheduleData;
-  /** Фиксированное время — для скриншотов и тестов. По умолчанию часы идут. */
+  /** Фиксированное время — для фикстур, скриншотов и тестов. По умолчанию часы идут. */
   frozenNow?: Date | string;
   logoSrc?: string;
   qrSrc?: string;
   className?: string;
 }
 
-/** Контекст, который получает рендерер конкретного состояния. */
 interface RenderContext {
   data: ScheduleData;
   now: Date;
 }
 
-/** Результат рендерера: содержимое ряда занятий и его раскладка. */
 interface LessonsLayout {
   content: ReactNode;
-  /** true — ряд делится на две карточки (1.15fr / 0.85fr), false — одна колонка. */
+  /** true — две колонки (1.15fr / 0.85fr), false — одна на всю ширину. */
   split: boolean;
 }
 
+function NextLesson({ data, fallback }: { data: ScheduleData; fallback: ReactNode }) {
+  return data.nextLesson ? <LessonCard lesson={data.nextLesson} variant="next" /> : <>{fallback}</>;
+}
+
 /**
- * Маппинг «состояние -> средний блок таблички».
- * Шапка, номер аудитории и подвал одинаковы во всех состояниях,
- * поэтому меняется только ряд занятий.
+ * Состояние -> средний блок таблички. Шапка, номер аудитории и подвал
+ * общие, меняется только ряд занятий.
  */
 const LESSONS_BY_STATUS: Record<RoomStatus, (ctx: RenderContext) => LessonsLayout> = {
-  /** Идёт пара: зелёная карточка «Сейчас» + серая «Далее». */
   OCCUPIED: ({ data, now }) => ({
     split: true,
     content: (
       <>
-        {data.currentLesson ? (
-          <LessonCard lesson={data.currentLesson} variant="current" now={now} />
+        {data.currentLessons.length > 0 ? (
+          <CurrentLessons lessons={data.currentLessons} now={now} />
         ) : (
           <PlaceholderCard title="Занятие не указано" sub="Данные расписания неполные" />
         )}
-        {data.nextLesson ? (
-          <LessonCard lesson={data.nextLesson} variant="next" />
-        ) : (
-          <PlaceholderCard title="Это последняя пара" sub="Дальше аудитория свободна" />
-        )}
+        <NextLesson
+          data={data}
+          fallback={<PlaceholderCard title="Это последняя пара" sub="Дальше аудитория свободна" />}
+        />
       </>
     ),
   }),
 
-  /** Свободно до следующей пары: крупная надпись + карточка «Далее». */
   FREE_UNTIL_NEXT: ({ data }) => ({
     split: true,
     content: (
       <>
         <FreeCard
           headline="Свободно до"
-          time={data.freeUntil}
+          time={data.freeUntil ? formatTime(data.freeUntil) : undefined}
           sub="Можно занять аудиторию до начала следующей пары"
         />
-        {data.nextLesson ? (
-          <LessonCard lesson={data.nextLesson} variant="next" />
-        ) : (
-          <PlaceholderCard title="Следующая пара не найдена" />
-        )}
+        <NextLesson data={data} fallback={<PlaceholderCard title="Следующая пара не найдена" />} />
       </>
     ),
   }),
 
-  /** Занятий больше нет: надпись на всю ширину, блок «Далее» — заглушка. */
   NO_MORE_CLASSES: () => ({
     split: true,
     content: (
@@ -90,7 +85,6 @@ const LESSONS_BY_STATUS: Record<RoomStatus, (ctx: RenderContext) => LessonsLayou
     ),
   }),
 
-  /** Нет связи с сервером: одна заглушка на всю ширину. */
   NO_DATA: () => ({
     split: false,
     content: (
@@ -103,11 +97,7 @@ const LESSONS_BY_STATUS: Record<RoomStatus, (ctx: RenderContext) => LessonsLayou
   }),
 };
 
-/**
- * Электронная табличка аудитории.
- * Один компонент на все состояния: по полю data.status выбирается
- * рендерер среднего блока, остальная вёрстка общая.
- */
+/** Электронная табличка аудитории: один компонент на все состояния. */
 export function DoorSign({
   data,
   frozenNow,
@@ -124,12 +114,7 @@ export function DoorSign({
       <div className={styles.topline} aria-hidden="true" />
       <div className={styles.brandPattern} aria-hidden="true" />
 
-      <SignHeader
-        building={data.building}
-        now={now}
-        updatedAt={data.updatedAt}
-        logoSrc={logoSrc}
-      />
+      <SignHeader building={data.building} now={now} updatedAt={data.updatedAt} logoSrc={logoSrc} />
 
       <SignHero
         roomName={data.roomName}
