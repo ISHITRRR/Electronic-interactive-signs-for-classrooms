@@ -1,26 +1,31 @@
 import styles from './DoorSign.module.css';
 import type { Lesson } from '../../types/schedule';
-import { getLessonProgress } from '../../utils/time';
+import { formatRange, getLessonProgress } from '../../utils/time';
 
 export interface LessonCardProps {
   lesson: Lesson;
   /** current — зелёная карточка «Сейчас» с прогрессом, next — серая «Далее». */
   variant: 'current' | 'next';
-  /** Текущее время — нужно для расчёта прогресса пары. */
+  /** Текущее время — для прогресса пары. */
   now?: Date;
 }
 
-/** Карточка занятия: время, дисциплина и таблица реквизитов. */
+/** Карточка занятия: время, дисциплина и реквизиты. */
 export function LessonCard({ lesson, variant, now }: LessonCardProps) {
   const isCurrent = variant === 'current';
-  const progress = isCurrent && now ? getLessonProgress(lesson.time, now) : null;
+  const progress =
+    isCurrent && now ? getLessonProgress(lesson.startTime, lesson.endTime, now) : null;
 
-  const rows: Array<[string, string]> = [
+  const allRows: Array<[string, string | undefined]> = [
     ['Преподаватель', lesson.teacher],
-    ['Группы', lesson.groups],
+    ['Группы', lesson.groups.join(', ')],
     ['Программа', lesson.program],
     ['Уровень', lesson.level],
   ];
+  // Подпись без значения на табличке выглядит как сбой — такие строки не рисуем.
+  const rows = allRows.filter((row): row is [string, string] => Boolean(row[1]));
+
+  const title = lesson.type ? `${lesson.discipline}, ${lesson.type}` : lesson.discipline;
 
   return (
     <article
@@ -31,21 +36,21 @@ export function LessonCard({ lesson, variant, now }: LessonCardProps) {
         <span className={`${styles.chip} ${isCurrent ? styles.chipNow : styles.chipNext}`}>
           {isCurrent ? 'Сейчас' : 'Далее'}
         </span>
-        <span className={styles.lessonTime}>{lesson.time}</span>
+        <span className={styles.lessonTime}>{formatRange(lesson.startTime, lesson.endTime)}</span>
       </div>
 
-      <h2 className={styles.lessonDiscipline}>
-        {lesson.discipline}, {lesson.type}
-      </h2>
+      <h2 className={styles.lessonDiscipline}>{title}</h2>
 
-      <div className={styles.lessonRows}>
-        {rows.map(([label, value]) => (
-          <div className={styles.row} key={label}>
-            <span className={styles.rowLabel}>{label}</span>
-            <span className={styles.rowValue}>{value}</span>
-          </div>
-        ))}
-      </div>
+      {rows.length > 0 && (
+        <div className={styles.lessonRows}>
+          {rows.map(([label, value]) => (
+            <div className={styles.row} key={label}>
+              <span className={styles.rowLabel}>{label}</span>
+              <span className={styles.rowValue}>{value}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {progress && (
         <div className={styles.progress} aria-hidden="true">

@@ -1,27 +1,27 @@
 import { useState } from 'react';
-import type { RoomStatus } from './types/schedule';
+import { API_URL, DATA_SOURCE, ROOM_ID } from './config';
 import { useScheduleData } from './hooks/useScheduleData';
 import { DoorSign } from './components/DoorSign/DoorSign';
 import { StateSwitcher } from './components/StateSwitcher';
-
-/** ID аудитории. В реальном устройстве приходит из конфигурации терминала. */
-const ROOM_ID = '313';
-
-/** В dev-сборке состояние задаётся переключателем, в прод-сборке — бэкендом. */
-const IS_DEV = import.meta.env.DEV;
+import { FIXTURE_NOW, FIXTURE_SCENARIOS } from './fixtures';
 
 export default function App() {
-  const [devStatus, setDevStatus] = useState<RoomStatus>('OCCUPIED');
+  const [fixtureId, setFixtureId] = useState(FIXTURE_SCENARIOS[0].id);
+  const isFixtures = DATA_SOURCE === 'fixtures';
 
   const { data } = useScheduleData(ROOM_ID, {
-    forcedStatus: IS_DEV ? devStatus : undefined,
+    source: DATA_SOURCE,
+    baseUrl: API_URL,
+    fixtureId,
   });
 
   return (
     <>
-      {/* frozenNow фиксирует 16:00 — время из макета. В проде убрать: часы должны идти. */}
-      <DoorSign data={data} frozenNow={IS_DEV ? '2026-10-07T16:00:00+07:00' : undefined} />
-      {IS_DEV && <StateSwitcher value={devStatus} onChange={setDevStatus} />}
+      {/* В режиме фикстур часы стоят на моменте, когда «сняты» данные, иначе прогресс-бар врёт. */}
+      <DoorSign data={data} frozenNow={isFixtures ? FIXTURE_NOW : undefined} />
+      {isFixtures && (
+        <StateSwitcher scenarios={FIXTURE_SCENARIOS} value={fixtureId} onChange={setFixtureId} />
+      )}
     </>
   );
 }

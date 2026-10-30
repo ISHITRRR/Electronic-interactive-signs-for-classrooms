@@ -1,28 +1,25 @@
 import styles from './StateSwitcher.module.css';
-import type { RoomStatus } from '../types/schedule';
-import { MOCK_STATES, STATE_LABELS } from '../mocks/scheduleMocks';
+import type { FixtureScenario } from '../fixtures';
 
 export interface StateSwitcherProps {
-  value: RoomStatus;
-  onChange: (status: RoomStatus) => void;
+  scenarios: FixtureScenario[];
+  value: string;
+  onChange: (id: string) => void;
 }
 
-/**
- * Переключатель состояний для разработки и приёмки макета.
- * Рендерится только в dev-сборке (см. App.tsx).
- */
-export function StateSwitcher({ value, onChange }: StateSwitcherProps) {
+/** Переключатель фикстур. Показывается только в режиме VITE_DATA_SOURCE=fixtures. */
+export function StateSwitcher({ scenarios, value, onChange }: StateSwitcherProps) {
   return (
     <div className={styles.switcher} role="group" aria-label="Состояние таблички (разработка)">
-      {MOCK_STATES.map((status) => (
+      {scenarios.map((s) => (
         <button
-          key={status}
+          key={s.id}
           type="button"
-          className={`${styles.button} ${status === value ? styles.active : ''}`}
-          aria-pressed={status === value}
-          onClick={() => onChange(status)}
+          className={`${styles.button} ${s.id === value ? styles.active : ''}`}
+          aria-pressed={s.id === value}
+          onClick={() => onChange(s.id)}
         >
-          {STATE_LABELS[status]}
+          {s.label}
         </button>
       ))}
     </div>

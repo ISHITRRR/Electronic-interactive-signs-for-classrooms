@@ -418,6 +418,91 @@
   color: var(--ink-soft);
 }
 
+/* ---------- несколько одновременных пар ---------- */
+.lessonStack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 0.7vw, 13px);
+  min-width: 0;
+  border-radius: var(--radius);
+  padding: clamp(14px, 1.2vw, 24px);
+  border: 2px solid var(--green);
+  background: var(--green-050);
+}
+
+.lessonStackHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lessonStackCount {
+  font-size: var(--fs-small);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green-700);
+}
+
+.lessonStackTime {
+  margin-left: auto;
+  font-size: var(--fs-time);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.stackList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.35vw, 7px);
+}
+
+/* Одна пара в списке — две строки: дисциплина и «преподаватель · группы». */
+.stackRow {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: clamp(7px, 0.55vw, 11px) clamp(12px, 1vw, 20px);
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--surface);
+  border: 1px solid var(--green-100);
+}
+
+.stackRowTitle {
+  font-size: clamp(18px, 1.35vw, 28px);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stackRowMeta {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stackRowMore {
+  background: transparent;
+  border-style: dashed;
+}
+
+.stackRowMore .stackRowTitle {
+  color: var(--green-700);
+}
+
 /* ---------- прогресс текущей пары ---------- */
 .progress {
   margin-top: clamp(14px, 1.2vw, 24px);
