@@ -7,6 +7,11 @@
  *                     fixtures — данные из src/fixtures, сервер не нужен,
  *                     в углу экрана переключатель состояний.
  *                     По умолчанию: fixtures в dev, api в production-сборке.
+ *   VITE_SCHEDULE_URL_TEMPLATE
+ *                     шаблон ссылки на расписание аудитории для QR, например
+ *                     https://rasp.example.ru/room/{id}. Подстановки: {id} — VITE_ROOM_ID,
+ *                     {room} — номер аудитории. Не задан — ссылка берётся из ответа
+ *                     сервера (schedule_url), а если нет и её — QR из макета.
  */
 
 export type DataSource = 'api' | 'fixtures';
@@ -23,3 +28,5 @@ export const DATA_SOURCE: DataSource =
     : env.DEV
       ? 'fixtures'
       : 'api';
+
+export const SCHEDULE_URL_TEMPLATE: string = env.VITE_SCHEDULE_URL_TEMPLATE || '';

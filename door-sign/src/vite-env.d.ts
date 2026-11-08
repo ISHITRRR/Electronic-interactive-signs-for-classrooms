@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_ROOM_ID?: string;
   /** api — живой сервер, fixtures — сохранённые ответы без сети. */
   readonly VITE_DATA_SOURCE?: 'api' | 'fixtures';
+  /** Шаблон ссылки на расписание аудитории для QR: {id} и {room}. */
+  readonly VITE_SCHEDULE_URL_TEMPLATE?: string;
 }
 
 interface ImportMeta {
