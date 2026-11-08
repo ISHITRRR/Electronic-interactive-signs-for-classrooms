@@ -20,7 +20,10 @@ export interface DoorSignProps {
   /** Фиксированное время — для фикстур, скриншотов и тестов. По умолчанию часы идут. */
   frozenNow?: Date | string;
   logoSrc?: string;
+  /** Картинка-заглушка QR, пока нет ссылки на расписание. */
   qrSrc?: string;
+  /** Ссылка для QR. Не задана — берётся data.scheduleUrl из ответа сервера. */
+  scheduleUrl?: string;
   className?: string;
 }
 
@@ -103,6 +106,7 @@ export function DoorSign({
   frozenNow,
   logoSrc = DEFAULT_LOGO,
   qrSrc = DEFAULT_QR,
+  scheduleUrl,
   className,
 }: DoorSignProps) {
   const now = useClock(frozenNow);
@@ -127,7 +131,11 @@ export function DoorSign({
         {lessons.content}
       </main>
 
-      <SignFooter qrSrc={qrSrc} roomName={data.roomName} />
+      <SignFooter
+        roomName={data.roomName}
+        scheduleUrl={scheduleUrl ?? data.scheduleUrl}
+        qrSrc={qrSrc}
+      />
     </div>
   );
 }
