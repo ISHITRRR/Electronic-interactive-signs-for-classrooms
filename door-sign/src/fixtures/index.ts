@@ -9,6 +9,8 @@ import occupied from './occupied.json';
 import occupiedParallel from './occupied-parallel.json';
 import freeUntilNext from './free-until-next.json';
 import noMoreClasses from './no-more-classes.json';
+import longNames from './long-names.json';
+import parallelLong from './parallel-long.json';
 
 export interface FixtureScenario {
   id: string;
@@ -27,4 +29,7 @@ export const FIXTURE_SCENARIOS: FixtureScenario[] = [
   { id: 'free-until-next', label: 'Свободно до пары', response: freeUntilNext },
   { id: 'no-more-classes', label: 'Занятий больше нет', response: noMoreClasses },
   { id: 'no-data', label: 'Нет связи', response: null },
+  // Проверка вёрстки на неудобных данных.
+  { id: 'long-names', label: 'Длинные названия', response: longNames },
+  { id: 'parallel-long', label: 'Три пары, длинные', response: parallelLong },
 ];

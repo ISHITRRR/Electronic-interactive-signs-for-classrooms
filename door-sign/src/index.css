@@ -22,3 +22,11 @@ body {
   align-items: center;
   padding-block: clamp(16px, 4vh, 48px);
 }
+
+/* Экран на двери: страница не выше окна, табличка по центру. */
+@media (min-width: 1025px) and (orientation: landscape) {
+  #root {
+    height: 100dvh;
+    padding-block: clamp(8px, 2vh, 24px);
+  }
+}
