@@ -82,7 +82,7 @@ const LESSONS_BY_STATUS: Record<RoomStatus, (ctx: RenderContext) => LessonsLayou
     split: true,
     content: (
       <>
-        <FreeCard headline="Свободно весь день" sub="Занятий по расписанию сегодня больше нет" />
+        <FreeCard headline="Свободно до конца дня" sub="Занятий по расписанию сегодня больше нет" />
         <PlaceholderCard title="Далее занятий нет" sub="Расписание на завтра — по QR-коду" />
       </>
     ),
