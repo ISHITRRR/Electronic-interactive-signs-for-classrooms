@@ -25,6 +25,9 @@ export interface UseScheduleDataResult {
   refetch: () => void;
 }
 
+/** Что писать вместо номера, пока аудитория не указана. */
+export const NO_ROOM = '—';
+
 function asError(err: unknown): Error {
   return err instanceof Error ? err : new Error(String(err));
 }
@@ -47,14 +50,15 @@ function fromFixture(roomId: string, fixtureId: string | undefined) {
  *
  * Режим api: опрашивает сервер раз в минуту и сразу после границы пары.
  * Короткие сбои сети переживает на последних данных (до 3 минут),
- * дальше — NO_DATA. Режим fixtures: отдаёт выбранную фикстуру, без сети.
+ * дальше — NO_DATA. Без аудитории (roomId = null) — сразу NO_DATA.
+ * Режим fixtures: отдаёт выбранную фикстуру, без сети.
  */
 export function useScheduleData(
-  roomId: string,
+  roomId: string | null,
   { source, baseUrl, fixtureId, pollIntervalMs = POLL_INTERVAL_MS }: UseScheduleDataOptions,
 ): UseScheduleDataResult {
-  const [data, setData] = useState<ScheduleData>(() => noDataFor(roomId));
-  const [isLoading, setIsLoading] = useState(source === 'api');
+  const [data, setData] = useState<ScheduleData>(() => noDataFor(roomId ?? NO_ROOM));
+  const [isLoading, setIsLoading] = useState(source === 'api' && roomId !== null);
   const [error, setError] = useState<Error | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -63,12 +67,21 @@ export function useScheduleData(
 
   useEffect(() => {
     if (source === 'fixtures') {
-      const result = fromFixture(roomId, fixtureId);
+      const result = fromFixture(roomId ?? NO_ROOM, fixtureId);
       setData(result.data);
       setError(result.error);
       setIsLoading(false);
       return;
     }
+
+    // Аудитория не указана в адресе и в настройках — спрашивать сервер не о чем.
+    if (roomId === null) {
+      setData(noDataFor(NO_ROOM));
+      setError(new Error('Аудитория не указана: добавьте ?room=<id> в адрес страницы'));
+      setIsLoading(false);
+      return;
+    }
+    const room = roomId;
 
     const controller = new AbortController();
     let timer: number | undefined;
@@ -79,7 +92,7 @@ export function useScheduleData(
 
     const load = async () => {
       try {
-        const fresh = await fetchSchedule(roomId, { baseUrl, signal: controller.signal });
+        const fresh = await fetchSchedule(room, { baseUrl, signal: controller.signal });
         if (controller.signal.aborted) return;
         lastGood.current = { data: fresh, at: Date.now() };
         setData(fresh);
@@ -88,7 +101,7 @@ export function useScheduleData(
       } catch (err) {
         if (controller.signal.aborted) return;
         const decision = decideOnFailure({
-          roomId,
+          roomId: room,
           error: err,
           previous: lastGood.current?.data ?? null,
           lastSuccessAt: lastGood.current?.at ?? null,

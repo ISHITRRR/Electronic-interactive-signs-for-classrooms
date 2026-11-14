@@ -13,6 +13,8 @@ body {
 }
 
 #root {
+  /* Отступы входят в высоту экрана, иначе страница прокручивается. */
+  box-sizing: border-box;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
