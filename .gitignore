@@ -4,3 +4,7 @@ __pycache__/
 node_modules/
 .idea/
 .vscode/
+.env.*
+!.env.example
+docker-compose.override.yml
+docker-compose.override.yaml
