@@ -1,34 +1,69 @@
 services:
+  # 1. База данных. Готовый образ PostgreSQL; данные хранятся в томе pgdata.
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-doorplates}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Проверяем сетевое подключение, которым будет пользоваться бэкенд.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: local
+
+  # 2. Бэкенд. Собирается по Dockerfile в корне; ждёт готовности базы.
   api:
     build: .
-    container_name: door-plates-api
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     environment:
-      #передаем адрес базы данных в FastAPI
-      - DATABASE_URL=postgresql://admin:secret@db:5432/doorplates
+      DATABASE_URL: postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-doorplates}
     depends_on:
-      - db  #API запустится только после базы
+      db:
+        condition: service_healthy
+        # При обновлении БД через Compose обновляем и соединения бэкенда.
+        restart: true
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging:
+      driver: local
+
+  # 3. Фронтенд. nginx отдаёт страницу и передаёт запросы в api.
+  frontend:
+    build:
+      context: ./door-sign
+      args:
+        VITE_ROOM_ID: ${ROOM_ID:-313}
+        VITE_SCHEDULE_URL_TEMPLATE: ${SCHEDULE_URL_TEMPLATE:-}
+    ports:
+      - "${WEB_BIND_IP:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
       retries: 3
       start_period: 10s
     restart: unless-stopped
-
-  db:
-    image: postgres:16
-    container_name: door-plates-db
-    environment:
-      - POSTGRES_USER=admin
-      - POSTGRES_PASSWORD=secret
-      - POSTGRES_DB=doorplates
-    ports:
-      - "5432:5432" #пробрасываем порт, чтобы можно было зайти снаружи (например, через DBeaver)
-    volumes:
-      - pgdata:/var/lib/postgresql/data #чтобы данные не терялись
-    restart: unless-stopped
+    logging:
+      driver: local
 
 volumes:
-  pgdata: #объявляем volume
+  pgdata:

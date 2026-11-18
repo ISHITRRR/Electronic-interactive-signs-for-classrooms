@@ -5,4 +5,8 @@ venv
 .git
 .gitignore
 .idea
+.vscode
+.env
+.env.*
+door-sign
 *.md
