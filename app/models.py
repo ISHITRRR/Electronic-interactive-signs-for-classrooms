@@ -4,6 +4,7 @@ from app.database import Base
 class Auditorium(Base):
     __tablename__ = "auditoriums"
     id = Column(Integer, primary_key=True)
+    building = Column(String)
     number = Column(String, nullable=False)
     type = Column(String)
     seats = Column(Integer)
@@ -20,3 +21,4 @@ class Lesson(Base):
     groups = Column(String)  # через запятую: "8ПМ61, 8ПМ62"
     program = Column(String)
     level = Column(String)
+    fetched_at = Column(DateTime)  # когда расписание получено; NULL, если неизвестно
