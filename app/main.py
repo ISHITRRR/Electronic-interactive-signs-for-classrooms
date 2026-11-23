@@ -1,19 +1,22 @@
-from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import Base, SessionLocal, engine, get_db
 from app.models import Auditorium, Lesson
 
 TOMSK = timezone(timedelta(hours=7))
+BUILDING = "Кибернетический центр"
 
 app = FastAPI(
     title="Door Plates API",
     description="Электронные таблички",
-    version="0.1.0",
+    version="0.3.0",
 )
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -24,59 +27,99 @@ app.add_middleware(
 Base.metadata.create_all(engine)
 
 def now_tomsk():
-    #Текущее время в Томске без tzinfo (так время хранится в базе)
+    # Текущее время в Томске (в базе время хранится без часового пояса)
     return datetime.now(TOMSK).replace(tzinfo=None, second=0, microsecond=0)
 
 def iso(dt):
-    #Время со смещением, например 2026-10-07T14:35:00+07:00.
+    # Время со смещением, например 2026-10-07T14:35:00+07:00
     return dt.replace(microsecond=0, tzinfo=TOMSK).isoformat()
 
+def schedule_url(auditorium):
+    # Ссылка для QR-кода. Пока реального адреса расписания нет.
+    return None
+
+def busy_until_for(current, lessons):
+    # Конец непрерывной цепочки занятий: пары встык и пересекающиеся
+    end = max(l.end for l in current)
+    for l in lessons:
+        if l.start > end:
+            break
+        end = max(end, l.end)
+    return end
+
 def seed_test_data():
-    #Тестовые данные, пока нет API ТПУ. Время считается от текущего.
+    # Тестовые данные. Время считается от момента запуска.
     db = SessionLocal()
     try:
         if db.query(Auditorium).first():
             return
         now = now_tomsk()
+        fetched = now - timedelta(minutes=5)
+
+        def at(minutes):
+            return now + timedelta(minutes=minutes)
+
+        KOD = "09.04.01 Информатика и вычислительная техника"
+        PROG = "09.04.04 Программная инженерия"
+        KOCH = "Кочегурова Елена Александровна"
+        SAMUEL = "Самуел Рагланд Франсис Натзина Джуанита"
+        PETROVA = "Петрова Анна Сергеевна"
+
+        def lesson(room, title, kind, start, end, teacher, groups, program=KOD):
+            return Lesson(
+                auditorium_id=room, title=title, kind=kind, start=start, end=end,
+                teacher=teacher, groups=groups, program=program,
+                level="Магистратура", fetched_at=fetched,
+            )
+
+        rooms = [
+            (313, "Учебная аудитория", 36),
+            (314, "Учебная аудитория", 30),
+            (315, "Компьютерный класс", 24),
+            (316, "Учебная аудитория", 40),
+            (317, "Лекционная аудитория", 120),
+            (318, "Учебная аудитория", 60),
+            (319, "Учебная аудитория", 30),
+            (320, "Учебная аудитория", 30),
+            (321, "Учебная аудитория", 30),
+        ]
         db.add_all([
-            Auditorium(id=313, number="313", type="Учебная аудитория", seats=36),
-            Auditorium(id=314, number="314", type="Учебная аудитория", seats=30),
-            Auditorium(id=315, number="315", type="Компьютерный класс", seats=24),
+            Auditorium(id=i, building=BUILDING, number=str(i), type=t, seats=s)
+            for i, t, s in rooms
         ])
         db.flush()
-        db.add_all([
-            # 313: занято
-            Lesson(
-                auditorium_id=313, title="Код ТПУ", kind="практика",
-                start=now - timedelta(minutes=25), end=now + timedelta(minutes=35),
-                teacher="Кочегурова Елена Александровна", groups="8ВМ61",
-                program="09.04.01 Информатика и вычислительная техника",
-                level="Магистратура",
-            ),
-            Lesson(
-                auditorium_id=313, title="Программирование", kind="лекция",
-                start=now + timedelta(minutes=55), end=now + timedelta(minutes=150),
-                teacher="Самуел Рагланд Франсис Натзина Джуанита",
-                groups="8ПМ61, 8ПМ62",
-                program="09.04.04 Программная инженерия", level="Магистратура",
-            ),
+
+        items = [
+            # 313: занято, перерыв 20 минут, потом лекция (busy_until = конец первой пары)
+            lesson(313, "Код ТПУ", "практика", at(-25), at(35), KOCH, "8ВМ61"),
+            lesson(313, "Программирование", "лекция", at(55), at(150), SAMUEL, "8ПМ61, 8ПМ62", PROG),
             # 314: свободно до следующей пары
-            Lesson(
-                auditorium_id=314, title="Программирование", kind="лекция",
-                start=now + timedelta(minutes=40), end=now + timedelta(minutes=135),
-                teacher="Самуел Рагланд Франсис Натзина Джуанита",
-                groups="8ПМ61, 8ПМ62",
-                program="09.04.04 Программная инженерия", level="Магистратура",
-            ),
+            lesson(314, "Программирование", "лекция", at(40), at(135), SAMUEL, "8ПМ61, 8ПМ62", PROG),
             # 315: занятий больше нет
-            Lesson(
-                auditorium_id=315, title="Базы данных", kind="практика",
-                start=now - timedelta(minutes=180), end=now - timedelta(minutes=85),
-                teacher="Кочегурова Елена Александровна", groups="8ВМ61",
-                program="09.04.01 Информатика и вычислительная техника",
-                level="Магистратура",
-            ),
-        ])
+            lesson(315, "Базы данных", "практика", at(-180), at(-85), KOCH, "8ВМ61"),
+            # 316: две разные пары одновременно
+            lesson(316, "Код ТПУ", "практика", at(-30), at(60), KOCH, "8ВМ61"),
+            lesson(316, "Иностранный язык", "практика", at(-30), at(60), PETROVA, "8ВМ62"),
+            lesson(316, "Программирование", "лекция", at(80), at(175), SAMUEL, "8ПМ61, 8ПМ62", PROG),
+            # 319: пары встык, busy_until = конец второй
+            lesson(319, "Код ТПУ", "практика", at(-25), at(35), KOCH, "8ВМ61"),
+            lesson(319, "Программирование", "лекция", at(35), at(130), SAMUEL, "8ПМ61, 8ПМ62", PROG),
+            # 320: пересекающиеся пары, busy_until = конец второй
+            lesson(320, "Код ТПУ", "практика", at(-30), at(60), KOCH, "8ВМ61"),
+            lesson(320, "Иностранный язык", "практика", at(30), at(90), PETROVA, "8ВМ62"),
+            # 321: расписания нет совсем (updated_at = null)
+        ]
+        # 317: одна лекция, записанная отдельной строкой на каждую группу (фронт склеит в одну)
+        items += [
+            lesson(317, "Высшая математика", "лекция", at(-30), at(60), "Петров Иван Сергеевич", g)
+            for g in ["8ВМ61", "8ВМ62", "8ВМ63", "8ВМ64", "8ВМ65"]
+        ]
+        # 318: шесть пар сразу (на табличке будет «и ещё N занятий»)
+        items += [
+            lesson(318, f"Дисциплина {i}", "практика", at(-30), at(60), f"Преподаватель {i}", f"8ВМ6{i}")
+            for i in range(1, 7)
+        ]
+        db.add_all(items)
         db.commit()
     finally:
         db.close()
@@ -84,8 +127,6 @@ def seed_test_data():
 seed_test_data()
 
 def lesson_to_dict(lesson):
-    if lesson is None:
-        return None
     return {
         "title": lesson.title,
         "kind": lesson.kind,
@@ -119,18 +160,20 @@ def auditorium_status(auditorium_id: int, db: Session = Depends(get_db)):
     day_start = now.replace(hour=0, minute=0)
     day_end = day_start + timedelta(days=1)
 
+    # Занятия, которые пересекаются с сегодняшним днём
     lessons = (
         db.query(Lesson)
         .filter(
-        Lesson.auditorium_id == auditorium_id,
-        Lesson.start >= day_start,
-        Lesson.start < day_end,
-    )
-    .order_by(Lesson.start)
-    .all()
+            Lesson.auditorium_id == auditorium_id,
+            Lesson.end > day_start,
+            Lesson.start < day_end,
+        )
+        .order_by(Lesson.start)
+        .all()
     )
 
-    current = next((l for l in lessons if l.start <= now < l.end), None)
+    # Все пары, идущие прямо сейчас, и ближайшая следующая
+    current = [l for l in lessons if l.start <= now < l.end]
     following = next((l for l in lessons if l.start > now), None)
 
     if current:
@@ -140,15 +183,30 @@ def auditorium_status(auditorium_id: int, db: Session = Depends(get_db)):
     else:
         status = "no_more_classes"
 
+    # Когда расписание этой аудитории получено в последний раз.
+    # Неизвестно (null), если занятий нет или время не записано.
+    fetched_at = (
+        db.query(func.max(Lesson.fetched_at))
+        .filter(Lesson.auditorium_id == auditorium_id)
+        .scalar()
+    )
+
     return {
         "auditorium": {
             "id": auditorium.id,
+            "building": auditorium.building,
             "number": auditorium.number,
             "type": auditorium.type,
             "seats": auditorium.seats,
         },
         "status": status,
-        "busy_until": iso(max(l.end for l in lessons)) if lessons else None,
-        "updated_at": iso(now),
-        "current_lesson": lesson_to_dict(current),
-        "next_lesson": lesson_to_dict(following), }
+        # конец текущей непрерывной цепочки пар; null, если аудитория не занята
+        "busy_until": iso(busy_until_for(current, lessons)) if current else None,
+        # когда получено расписание (не время запроса); null, если неизвестно
+        "updated_at": iso(fetched_at) if fetched_at else None,
+        # когда обработан этот запрос
+        "server_time": iso(now),
+        "schedule_url": schedule_url(auditorium),
+        "current_lessons": [lesson_to_dict(l) for l in current],
+        "next_lesson": lesson_to_dict(following) if following else None,
+    }
