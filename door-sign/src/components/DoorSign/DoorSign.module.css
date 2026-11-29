@@ -1,771 +1,450 @@
-/* =========================================================================
-   Электронная табличка аудитории ТПУ.
-   Токены и размеры перенесены из index.html один в один.
-   ========================================================================= */
-
 .board {
-  /* ---------- палитра ---------- */
-  --green: #28be46;
-  --green-600: #1fa23b;
-  --green-700: #16802e;
-  --green-050: #eaf9ee;
-  --green-100: #d2f0da;
-  --ink: #000000;
-  --ink-soft: #3b3f45;
-  --muted: #6b7280;
-  --muted-2: #8a9099;
-  --line: #e4e7ec;
-  --surface: #ffffff;
-  --surface-2: #f7f8fa;
-  --red: #e23b3b;
-  --red-050: #fdecec;
-
-  /* ---------- метрика ---------- */
-  --pad: clamp(20px, 3vw, 60px);
-  --gap: clamp(14px, 1.5vw, 28px);
-  --radius: 12px;
-
-  /* ---------- типографика ---------- */
-  --fs-eyebrow: clamp(11px, 0.8vw, 16px);
-  --fs-org: clamp(14px, 1.05vw, 21px);
-  --fs-room: clamp(44px, 5vw, 104px);
-  --fs-clock: clamp(32px, 3.3vw, 70px);
-  --fs-date: clamp(14px, 1.05vw, 22px);
-  --fs-status: clamp(28px, 2.7vw, 56px);
-  --fs-status-sub: clamp(12px, 0.85vw, 17px);
-  --fs-time: clamp(28px, 2.5vw, 52px);
-  --fs-discipline: clamp(23px, 2vw, 42px);
-  --fs-body: clamp(15px, 1.1vw, 24px);
-  --fs-small: clamp(12px, 0.85vw, 18px);
-
-  /* ALS Sirius подключается в src/styles/fonts.css и стоит первым:
-     локально установленный «ALS TPU» не должен перебивать веб-шрифт,
-     иначе на разных машинах табличка выглядит по-разному. */
-  --font-sans: 'ALS Sirius', 'ALS TPU', Arial, 'Helvetica Neue', Helvetica, 'Segoe UI',
-    sans-serif;
+  --green: #20c13b;
+  --green-dark: #147f28;
+  --green-light: #ebf8ef;
+  --ink: #0c0e10;
+  --ink-soft: #383e45;
+  --muted: #68717d;
+  --line: #e5e8ec;
+  --pad: clamp(20px, 2.8125vw, 54px);
+  --gap: 14px;
 
   position: relative;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 2300px;
   display: grid;
-  grid-template-rows: auto auto auto auto;
-  gap: var(--gap);
-  padding: calc(var(--pad) + 7px) var(--pad) var(--pad);
-  background: var(--surface);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 46px 125px minmax(0, 1fr);
+  gap: 10px var(--gap);
+  width: 100%;
+  height: 100dvh;
+  padding: 28px var(--pad) 24px;
+  background: #fff;
   color: var(--ink);
-  border-radius: clamp(12px, 1.4vw, 22px);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 24px 70px rgba(16, 24, 40, 0.1);
+  font-family: 'ALS Sirius', Arial, sans-serif;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   overflow: hidden;
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
 }
 
-.board *,
-.board *::before,
-.board *::after {
-  box-sizing: border-box;
-}
+.board *, .board *::before, .board *::after, .board { box-sizing: border-box; }
+.board [hidden] { display: none !important; }
 
-.board img {
-  max-width: 100%;
-}
-
-/* Зелёная полоса ТПУ по верхней кромке. */
 .topline {
   position: absolute;
-  inset: 0 0 auto 0;
+  inset: 0 0 auto;
   height: 7px;
   background: var(--green);
-  z-index: 20;
 }
 
-/* Декоративное поле изометрических кубов (не логотип). */
 .brandPattern {
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='80'%20height='80'%20viewBox='0%200%2080%2080'%3E%3Cpolygon%20points='40,30%2054,38%2040,46%2026,38'%20fill='%23EEF7F1'/%3E%3Cpolygon%20points='26,38%2040,46%2040,60%2026,52'%20fill='%23F4F6F8'/%3E%3Cpolygon%20points='54,38%2040,46%2040,60%2054,52'%20fill='%23E9F2EC'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: clamp(54px, 4.4vw, 92px) auto;
-  opacity: 0.7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cpath d='M36 23l12 7-12 7-12-7z' fill='%23eff7f2'/%3E%3Cpath d='M24 30l12 7v14l-12-7z' fill='%23f4f6f7'/%3E%3Cpath d='M48 30l-12 7v14l12-7z' fill='%23eaf3ee'/%3E%3C/svg%3E");
+  opacity: .38;
   pointer-events: none;
-  z-index: 0;
 }
 
-.header,
-.hero,
-.lessons,
-.footer {
-  position: relative;
-  z-index: 1;
-}
+.header, .hero, .lessons, .footer { position: relative; min-width: 0; }
 
-/* ---------- шапка ---------- */
 .header {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--gap);
-  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.identity {
-  display: flex;
-  align-items: center;
-  gap: clamp(14px, 1.2vw, 24px);
-  flex-wrap: wrap;
-}
-
-.identityLogo {
-  flex: none;
-  width: clamp(150px, 12vw, 250px);
-  height: auto;
-  display: block;
-}
-
-.identityDivider {
-  flex: none;
-  width: 1px;
-  align-self: stretch;
-  min-height: clamp(30px, 2.4vw, 48px);
-  background: var(--line);
-}
-
+.identity { display: flex; align-items: center; min-width: 0; gap: 14px; }
+.identityLogo { display: block; flex: none; width: 132px; height: auto; }
+.identityDivider { width: 1px; height: 32px; flex: none; background: var(--line); }
 .eyebrow {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
-  font-size: var(--fs-org);
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  color: var(--green-dark);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--green-700);
 }
 
 .clock {
-  text-align: right;
   display: grid;
-  gap: 2px;
-  justify-items: end;
-}
-
-.clockTime {
-  font-size: var(--fs-clock);
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.clockDate {
-  font-size: var(--fs-date);
+  grid-template-columns: auto auto;
+  column-gap: 14px;
+  align-content: center;
+  align-items: center;
+  text-align: right;
+  flex: none;
   font-weight: 700;
+}
+.clockTime {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: 36px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.clockDate, .clockUpdated { grid-column: 1; color: var(--ink-soft); }
+.clockDate { font-size: 16px; }
+.clockDate:last-child { grid-row: 1 / span 2; }
+.clockUpdated { font-size: 13px; }
+.clockStale {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #fff1e1;
+  color: #9a4200;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-rows: 110px min-content;
+  column-gap: 54px;
+  align-content: center;
+}
+.room { display: contents; }
+.roomName {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(67px, 9.5vw, 145px);
+  font-weight: 700;
+  line-height: .86;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.roomName small {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 29px;
+  letter-spacing: 0;
+}
+.roomMeta {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
   color: var(--ink-soft);
 }
-
-.clockUpdated {
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--muted);
-}
-
-/* ---------- номер аудитории и статус ---------- */
-.hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--gap);
-  flex-wrap: wrap;
-}
-
-.room {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.roomName {
-  margin: 0;
-  font-size: var(--fs-room);
-  font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-}
-
-.roomMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 0.7em;
-  margin: 0;
-  font-size: var(--fs-date);
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.roomMeta .dot {
-  width: 0.42em;
-  height: 0.42em;
-  border-radius: 50%;
-  background: var(--green);
-  flex: none;
-}
-
 .status {
   display: flex;
-  align-items: center;
-  gap: clamp(12px, 1vw, 20px);
-  border-radius: var(--radius);
-  padding: clamp(14px, 1.3vw, 26px) clamp(22px, 2.1vw, 44px);
+  align-items: baseline;
+  gap: 14px;
   flex: none;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  padding: 15px 30px;
+  border-radius: 18px;
   color: #fff;
 }
-
-/* Тон статуса задаётся состоянием: красный / зелёный / серый. */
-.statusBusy {
-  background: var(--red);
-}
-
-.statusFree {
-  background: var(--green-600);
-}
-
-.statusIdle {
-  background: #e9ebef;
-  color: var(--ink-soft);
-}
-
+.statusBusy { background: #d5292b; }
+.statusFree { background: #157c29; }
+.statusIdle { background: #e7eaee; color: var(--ink-soft); }
 .statusDot {
+  align-self: flex-start;
   flex: none;
-  width: clamp(12px, 0.95vw, 18px);
-  height: clamp(12px, 0.95vw, 18px);
+  width: 20px;
+  height: 20px;
+  margin-top: 14px;
   border-radius: 50%;
   background: currentColor;
 }
+.statusIdle .statusDot { background: #9aa1aa; }
+.statusBody { display: grid; gap: 4px; }
+.statusText { font-size: clamp(32px, 4.1vw, 66px); font-weight: 700; line-height: 1; }
+.statusSub { font-size: 23px; font-weight: 700; line-height: 1.1; }
 
-.statusBusy .statusDot,
-.statusFree .statusDot {
-  background: #fff;
-  animation: pulse 2s ease-out infinite;
-}
+.footer { display: flex; justify-content: flex-end; align-items: center; }
+.qr { display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; }
+.qrImg { display: block; flex: none; width: 110px; height: 110px; object-fit: contain; }
+.qrTitle { width: min-content; font-size: 18px; font-weight: 700; line-height: 1.1; text-align: right; }
 
-.statusIdle .statusDot {
-  background: var(--muted-2);
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75);
-  }
-  70% {
-    box-shadow: 0 0 0 14px rgba(255, 255, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
-  }
-}
-
-.statusBody {
-  display: grid;
-  gap: 3px;
-}
-
-.statusText {
-  font-size: var(--fs-status);
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  line-height: 1;
-}
-
-.statusSub {
-  font-size: var(--fs-status-sub);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.statusIdle .statusSub {
-  color: var(--muted);
-}
-
-/* ---------- занятия ---------- */
 .lessons {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--gap);
-  align-items: stretch;
   min-height: 0;
 }
+.lessonsSingle { grid-template-rows: minmax(0, 1fr); }
 
-/* Состояния без текущей пары отдают весь ряд одному блоку. */
-.lessonsSingle {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.lesson {
-  display: flex;
-  flex-direction: column;
+.lesson, .lessonStack, .freeCard, .placeholder {
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  border-radius: var(--radius);
-  padding: clamp(18px, 1.7vw, 34px);
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.lessonCurrent {
+  border-radius: 22px;
   border: 2px solid var(--green);
-  background: var(--green-050);
+  background: var(--green-light);
 }
-
-.lessonNext {
-  background: var(--surface-2);
-  border-color: var(--line);
+.lesson, .lessonStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 34px 20px;
 }
-
-.lessonHead {
+.lessonCurrent > * { flex-shrink: 0; }
+.lessonHead, .lessonStackHead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: clamp(10px, 0.9vw, 18px);
+  gap: 10px 12px;
 }
-
-.chip {
-  font-size: var(--fs-small);
-  font-weight: 800;
-  letter-spacing: 0.14em;
+.kinds { display: inline-flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chip, .kind {
+  flex: none;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  line-height: 1.1;
   text-transform: uppercase;
-  padding: 0.42em 0.9em;
-  border-radius: 999px;
-  line-height: 1;
+}
+.chip { padding: 7px 16px; border-radius: 100px; }
+.chipNow { background: var(--green-dark); color: #fff; }
+.chipNext { background: #e9ebee; color: #646d79; }
+.kind {
+  padding: 6px 14px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--green-dark);
+}
+.specialKind { color: #7137ad; }
+.lessonTime, .lessonStackTime {
+  margin-left: auto;
+  font-size: 35px;
+  font-weight: 700;
+  line-height: 1.15;
   white-space: nowrap;
-}
-
-.chipNow {
-  background: var(--green);
-  color: #fff;
-}
-
-.chipNext {
-  background: #e9ebef;
-  color: var(--muted);
-}
-
-.lessonTime {
-  font-size: var(--fs-time);
-  font-weight: 800;
-  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
 }
-
-.lessonNext .lessonTime {
-  color: var(--ink-soft);
-}
-
 .lessonDiscipline {
-  margin: 0 0 clamp(12px, 1.1vw, 22px);
-  font-size: var(--fs-discipline);
-  font-weight: 800;
+  margin: 0;
+  font-size: 37px;
+  font-weight: 700;
   line-height: 1.12;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  /* Очень длинное название — не больше трёх строк, дальше многоточие. */
+  overflow-wrap: anywhere;
+}
+.lessonDiscipline, .teacherText {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  line-clamp: 3;
   overflow: hidden;
-  flex-shrink: 0;
 }
-
-.lessonNext .lessonDiscipline {
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
 .lessonRows {
-  display: flex;
-  flex-direction: column;
-  row-gap: clamp(9px, 0.75vw, 15px);
-  margin-top: auto;
+  display: grid;
+  gap: 8px;
 }
-
 .row {
   display: grid;
-  /* Ширина колонки подписей — по самой длинной, «Преподаватель». */
-  grid-template-columns: calc(var(--fs-small) * 10.2) minmax(0, 1fr);
+  grid-template-columns: 178px minmax(0, 1fr);
+  gap: 10px;
   align-items: baseline;
-  column-gap: clamp(10px, 0.9vw, 18px);
-  width: 100%;
 }
-
 .rowLabel {
-  white-space: nowrap;
-  font-size: var(--fs-small);
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.lessonCurrent .rowLabel {
-  color: var(--green-700);
-}
-
-.rowValue {
-  font-size: var(--fs-body);
+  color: var(--green-dark);
+  font-size: 15px;
   font-weight: 700;
-  line-height: 1.35;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-  /* Длинное ФИО, много групп, две программы — не больше двух строк. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-.lessonNext .rowValue {
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-/* ---------- несколько одновременных пар ---------- */
-.lessonStack {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(8px, 0.7vw, 13px);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: var(--radius);
-  padding: clamp(14px, 1.2vw, 24px);
-  border: 2px solid var(--green);
-  background: var(--green-050);
-}
-
-.lessonStackHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.lessonStackCount {
-  font-size: var(--fs-small);
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: .09em;
   text-transform: uppercase;
-  color: var(--green-700);
 }
-
-.lessonStackTime {
-  margin-left: auto;
-  font-size: var(--fs-time);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
+.rowValue, .groupsLine {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.23;
+  color: var(--ink-soft);
+  min-width: 0;
 }
-
-.stackList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(4px, 0.35vw, 7px);
+.rowValue { overflow-wrap: anywhere; }
+.programValue { overflow: hidden; white-space: nowrap; }
+.teacher { color: var(--ink); overflow: hidden; }
+.teacherText { -webkit-line-clamp: 2; }
+.teacher[data-scroll] .teacherText {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  animation: teacherScroll var(--scroll-time) ease-in-out infinite alternate;
 }
+@keyframes teacherScroll {
+  0%, 14% { transform: translateX(0); }
+  86%, 100% { transform: translateX(var(--scroll-distance)); }
+}
+.groupsLine { display: block; position: relative; overflow: hidden; white-space: nowrap; }
+.lessonCurrent .groupsLine { font-size: 21px; }
+.lessonCurrent[data-tight] .row { gap: 5px; grid-template-columns: 155px minmax(0, 1fr); }
+.lessonCurrent[data-tight] .groupsLine { font-size: 19px; }
 
-/* Одна пара в списке — две строки: дисциплина и «преподаватель · группы». */
-.stackRow {
+.lessonNext, .placeholder {
+  border: 1px solid #e9ecef;
+  background: #f7f8fa;
+  border-radius: 18px;
+}
+.lessonNext {
   display: grid;
+  grid-template-columns: 194px minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 102px;
+  padding: 12px 26px;
+  gap: 24px;
+  color: var(--ink-soft);
+  border-radius: 14px;
+  background: #f4f5f6;
+}
+.nextTiming {
+  display: grid;
+  align-content: center;
   gap: 2px;
-  min-width: 0;
-  padding: clamp(7px, 0.55vw, 11px) clamp(12px, 1vw, 20px);
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--surface);
-  border: 1px solid var(--green-100);
+  border-right: 1px solid #dce1e5;
+  padding-right: 12px;
 }
-
-.stackRowTitle {
-  font-size: clamp(18px, 1.35vw, 28px);
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stackRowMeta {
-  font-size: var(--fs-small);
+.nextLabel {
+  color: var(--muted);
+  font-size: 18px;
   font-weight: 700;
-  line-height: 1.3;
-  color: var(--ink-soft);
+  text-transform: uppercase;
+}
+.lessonNext .lessonTime { margin-left: 0; font-size: 29px; }
+.nextContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+.nextDetails { flex: 1; display: grid; gap: 5px; min-width: 0; }
+.lessonNext .specialKind { padding: 4px 10px; font-size: 16px; border-color: #a685ce; }
+.lessonNext .lessonDiscipline { font-size: 25px; -webkit-line-clamp: 2; }
+.nextMeta {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.nextTeacher, .stackTeacher {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.nextTeacher:has(+ .groupsLine), .stackTeacher:has(+ .groupsLine) { max-width: 72%; }
+.nextMeta, .nextMeta .groupsLine { font-size: 19px; font-weight: 700; color: #68717d; }
+.nextMeta .groupsLine, .stackMeta .groupsLine { flex: 1; }
+.breakLabel { color: var(--muted); font-size: 18px; font-weight: 700; }
+.freeNext .lessonNext { background: #eaf4ec; border-color: #b4dcc0; color: var(--ink); }
+.freeNext .nextMeta, .freeNext .groupsLine { color: var(--ink-soft); }
 
-.stackRowMore {
-  background: transparent;
-  border-style: dashed;
+.lessonStack { padding: 16px 24px 12px; gap: 10px; }
+.lessonStackCount {
+  color: var(--green-dark);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-transform: uppercase;
 }
-
-.stackRowMore .stackRowTitle {
-  color: var(--green-700);
-}
-
-/* ---------- прогресс текущей пары ---------- */
-.progress {
-  margin-top: clamp(14px, 1.2vw, 24px);
-  flex-shrink: 0;
-}
-
-.progressTrack {
-  height: clamp(6px, 0.5vw, 10px);
-  border-radius: 999px;
-  background: var(--green-100);
+.stackList {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
   overflow: hidden;
 }
-
-.progressFill {
-  display: block;
-  height: 100%;
-  width: 100%;
-  transform-origin: left center;
-  background: linear-gradient(90deg, var(--green-600), var(--green));
-  border-radius: 999px;
-  transition: transform 600ms ease-out;
-}
-
-.progressMeta {
+.stackRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 8px;
-  font-size: var(--fs-small);
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.progressNote {
-  color: var(--green-700);
-}
-
-/* ---------- блок «свободно» вместо текущей пары ---------- */
-.freeCard {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: clamp(180px, 16vw, 320px);
-  border-radius: var(--radius);
-  padding: clamp(18px, 1.7vw, 34px);
-  border: 2px solid var(--green);
-  background: var(--green-050);
-}
-
-.freeHeadline {
-  margin: 0;
-  font-size: clamp(30px, 3.2vw, 68px);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  color: var(--green-700);
-}
-
-/* Время начала следующей пары внутри заголовка «Свободно до 16:30». */
-.freeHeadline .freeTime {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.freeSub {
-  margin: clamp(8px, 0.8vw, 16px) 0 0;
-  font-size: var(--fs-body);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-
-/* ---------- заглушки ---------- */
-.placeholder {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: clamp(180px, 16vw, 320px);
-  border-radius: var(--radius);
-  padding: clamp(18px, 1.7vw, 34px);
-  border: 1px dashed var(--line);
-  background: var(--surface-2);
-  text-align: center;
-}
-
-.placeholderTitle {
-  margin: 0;
-  font-size: var(--fs-discipline);
-  font-weight: 800;
-  line-height: 1.12;
-  color: var(--muted);
-}
-
-.placeholderSub {
-  margin: clamp(6px, 0.6vw, 12px) 0 0;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  color: var(--muted-2);
-}
-
-/* Крупная заглушка «нет данных» на всю ширину ряда. */
-.noDataCard {
-  align-items: center;
-  min-height: clamp(220px, 20vw, 380px);
-  border-style: dashed;
-}
-
-.noDataTitle {
-  font-size: clamp(28px, 2.8vw, 58px);
-  color: var(--ink-soft);
-}
-
-/* ---------- подвал с QR ---------- */
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap);
-  border-top: 1px solid var(--line);
-  padding-top: clamp(14px, 1.3vw, 24px);
-}
-
-.qr {
-  display: flex;
-  align-items: center;
-  gap: clamp(14px, 1.2vw, 24px);
-  min-width: 0;
-}
-
-.qrImg {
   flex: none;
-  width: clamp(80px, 6.6vw, 124px);
-  height: auto;
-  display: block;
-}
-
-.qrText {
-  display: grid;
-  gap: 3px;
   min-width: 0;
+  padding: 5px 16px;
+  border: 1px solid #d8eade;
+  border-radius: 13px;
+  background: #fff;
+}
+.stackDetails { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.stackAside { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.stackRowTitle {
+  min-width: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.12;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.stackAside .kind { padding: 3px 10px; font-size: 14px; }
+.stackRow[data-wrap] .stackRowTitle { white-space: normal; overflow-wrap: anywhere; }
+.stackRowTime { flex: none; font-size: 17px; }
+.stackMeta { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.stackMeta, .stackMeta .groupsLine { font-size: 17px; line-height: 1.2; font-weight: 700; color: var(--ink-soft); }
+.stackMore { flex: none; padding: 4px 16px; font-size: 20px; font-weight: 700; color: var(--green-dark); }
+.stackMore small { margin-left: 10px; color: var(--ink-soft); font-size: 16px; }
+
+.freeCard, .noDataCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 34px;
+}
+.freeHeadline, .noDataCard .placeholderTitle {
+  margin: 0;
+  color: var(--green-dark);
+  font-size: clamp(36px, 4.3vw, 64px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.025em;
+}
+.freeSub, .noDataCard .placeholderSub {
+  margin: 10px 0 0;
+  font-size: 25px;
+  font-weight: 700;
+  color: var(--ink-soft);
 }
 
-.qrTitle {
-  font-size: clamp(16px, 1.3vw, 26px);
-  font-weight: 800;
-  color: var(--ink);
+.placeholder:not(.noDataCard) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 20px 28px;
+}
+.placeholderTitle, .placeholderSub { margin: 0; font-weight: 700; }
+.placeholderTitle { font-size: 25px; color: var(--ink-soft); }
+.placeholderSub { font-size: 18px; color: #757e89; }
+.noDataCard .placeholderTitle { color: var(--ink-soft); }
+.noDataCard { border: 1px dashed #cbd2db; background: #f3f5f7; }
+
+@media (max-width: 1024px), (max-height: 650px) {
+  .board { height: auto; min-height: 100dvh; grid-template-rows: auto auto minmax(380px, 1fr); }
+  .hero { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+  .room { display: block; }
+  .status { padding: 14px 18px; }
 }
 
-.qrSub {
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--muted);
-}
-
-/* ---------- адаптив ---------- */
-/* ---------- экран на двери ----------
-   На горизонтальном экране табличка не выше окна: если данные длинные,
-   ряд с занятиями сжимается и лишнее скрывается внутри карточек,
-   а прокрутки не появляется. Если всё влезает — выглядит как обычно. */
-@media (min-width: 1025px) and (orientation: landscape) {
-  .board {
-    /* По размеру содержимого, как обычно; сжимается, только если не влезает. */
-    flex: 0 1 auto;
-    min-height: 0;
-    max-height: 100%;
-    grid-template-rows: auto auto minmax(0, auto) auto;
-  }
-
-  /* Строки реквизитов идут колонкой с переносом: строка, которая не влезает
-     по высоте, уезжает в следующую колонку за правым краем и скрывается
-     целиком, а не обрезается посередине текста. Пропадают с конца:
-     сначала уровень, потом программа. */
-  .lessonRows {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-content: flex-start;
-    column-gap: 0;
-    flex: 0 1 auto;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  /* Список одновременных пар плотнее на невысоких экранах (1366×768, 1280×720). */
-  .lessonStack {
-    gap: clamp(4px, 0.9vh, 13px);
-    padding-block: clamp(10px, 1.6vh, 24px);
-  }
-
-  .stackRow {
-    padding-block: clamp(4px, 0.7vh, 11px);
-  }
-}
-
-@media (max-width: 1024px) {
-  .lessons {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .brandPattern {
-    display: none;
-  }
-}
-
-@media (max-width: 720px) {
-  .header {
-    align-items: flex-start;
-  }
-
-  .clock {
-    text-align: left;
-    justify-items: start;
-  }
-
-  .hero {
-    align-items: stretch;
-  }
-
-  .status {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-
-  .footer {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+@media (max-width: 650px) {
+  .board { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(380px, 1fr); }
+  .footer { grid-row: 3; justify-content: flex-start; }
+  .qr { flex-direction: row; }
+  .qrTitle { text-align: left; }
+  .lessonNext { grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+  .lessonNext .lessonTime { font-size: clamp(16px, 4vw, 29px); }
+  .nextContent { flex-wrap: wrap; gap: 4px; }
+  .lesson, .lessonStack, .freeCard, .placeholder { padding-inline: 16px; }
+  .row, .lessonCurrent[data-tight] .row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board *,
-  .board *::before,
-  .board *::after {
-    animation: none !important;
-    transition: none !important;
+  .teacher[data-scroll] .teacherText {
+    animation: none;
+    width: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

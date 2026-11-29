@@ -1,72 +1,96 @@
 import styles from './DoorSign.module.css';
 import type { Lesson } from '../../types/schedule';
-import { formatRange, getLessonProgress } from '../../utils/time';
+import { formatRange } from '../../utils/time';
+import { Groups } from './Groups';
 
-export interface LessonCardProps {
-  lesson: Lesson;
-  /** current — зелёная карточка «Сейчас» с прогрессом, next — серая «Далее». */
-  variant: 'current' | 'next';
-  /** Текущее время — для прогресса пары. */
-  now?: Date;
-}
+const specialKind = /экзамен|консультац|пересдач|мероприят/i;
+const regularKind = /^(лекция|практика|лабораторная работа|семинар)$/i;
 
-/** Карточка занятия: время, дисциплина и реквизиты. */
-export function LessonCard({ lesson, variant, now }: LessonCardProps) {
-  const isCurrent = variant === 'current';
-  const progress =
-    isCurrent && now ? getLessonProgress(lesson.startTime, lesson.endTime, now) : null;
-
-  const allRows: Array<[string, string | undefined]> = [
-    ['Преподаватель', lesson.teacher],
-    ['Группы', lesson.groups.join(', ')],
-    ['Программа', lesson.program],
-    ['Уровень', lesson.level],
-  ];
-  // Подпись без значения на табличке выглядит как сбой — такие строки не рисуем.
-  const rows = allRows.filter((row): row is [string, string] => Boolean(row[1]));
-
-  const title = lesson.type ? `${lesson.discipline}, ${lesson.type}` : lesson.discipline;
+export function Kind({ type, specialOnly = false }: { type?: string; specialOnly?: boolean }) {
+  if (!type) return null;
+  const parts = type.split(/\s*[·;+/,]\s*/);
+  const special = parts.find(part => specialKind.test(part));
+  const regular = parts.find(part => regularKind.test(part));
+  const labels = parts.length === 2 && special && regular ? [special, regular] : [type];
+  const visible = specialOnly ? labels.filter(label => specialKind.test(label)) : labels;
+  if (!visible.length) return null;
 
   return (
-    <article
-      className={`${styles.lesson} ${isCurrent ? styles.lessonCurrent : styles.lessonNext}`}
-      aria-label={isCurrent ? 'Текущее занятие' : 'Следующее занятие'}
-    >
+    <span className={styles.kinds}>
+      {visible.map(label => (
+        <span key={label} className={`${styles.kind} ${specialKind.test(label) ? styles.specialKind : ''}`}>{label}</span>
+      ))}
+    </span>
+  );
+}
+
+interface LessonCardProps {
+  lesson: Lesson;
+  variant: 'current' | 'next';
+  breakLabel?: string;
+}
+
+export function LessonCard({ lesson, variant, breakLabel }: LessonCardProps) {
+  const range = formatRange(lesson.startTime, lesson.endTime);
+  const title = <h2 className={styles.lessonDiscipline} title={lesson.discipline}>{lesson.discipline}</h2>;
+  const hasGroups = lesson.groups.length > 0;
+
+  if (variant === 'next') {
+    return (
+      <article className={`${styles.lesson} ${styles.lessonNext}`} aria-label="Следующее занятие">
+        <div className={styles.nextTiming}>
+          <span className={styles.nextLabel}>Далее</span>
+          <span className={styles.lessonTime}>{range}</span>
+          {breakLabel && <span className={styles.breakLabel}>{breakLabel}</span>}
+        </div>
+        <div className={styles.nextContent}>
+          <div className={styles.nextDetails}>
+            {title}
+            {(lesson.teacher || hasGroups) && (
+              <div className={styles.nextMeta}>
+                {lesson.teacher && (
+                  <span className={styles.nextTeacher} title={lesson.teacher}>{lesson.teacher}{hasGroups ? ' ·' : ''}</span>
+                )}
+                {hasGroups && <Groups groups={lesson.groups} />}
+              </div>
+            )}
+          </div>
+          <Kind type={lesson.type} specialOnly />
+        </div>
+      </article>
+    );
+  }
+
+  const teacherLabel = /мероприят/i.test(lesson.type ?? '') ? 'Лектор' : 'Преподаватель';
+  const program = [lesson.program, lesson.level].filter(Boolean).join(' · ');
+
+  return (
+    <article className={`${styles.lesson} ${styles.lessonCurrent}`} aria-label="Текущее занятие">
       <div className={styles.lessonHead}>
-        <span className={`${styles.chip} ${isCurrent ? styles.chipNow : styles.chipNext}`}>
-          {isCurrent ? 'Сейчас' : 'Далее'}
-        </span>
-        <span className={styles.lessonTime}>{formatRange(lesson.startTime, lesson.endTime)}</span>
+        <span className={`${styles.chip} ${styles.chipNow}`}>Сейчас</span>
+        <Kind type={lesson.type} />
+        <span className={styles.lessonTime}>{range}</span>
       </div>
-
-      <h2 className={styles.lessonDiscipline}>{title}</h2>
-
-      {rows.length > 0 && (
-        <div className={styles.lessonRows}>
-          {rows.map(([label, value]) => (
-            <div className={styles.row} key={label}>
-              <span className={styles.rowLabel}>{label}</span>
-              <span className={styles.rowValue}>{value}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {progress && (
-        <div className={styles.progress} aria-hidden="true">
-          <div className={styles.progressTrack}>
-            <span
-              className={styles.progressFill}
-              style={{ transform: `scaleX(${progress.ratio.toFixed(4)})` }}
-            />
+      {title}
+      <div className={styles.lessonRows}>
+        {lesson.teacher && (
+          <div className={styles.row}>
+            <span className={styles.rowLabel}>{teacherLabel}</span>
+            <span className={`${styles.rowValue} ${styles.teacher}`} data-teacher title={lesson.teacher}>
+              <span className={styles.teacherText}>{lesson.teacher}</span>
+            </span>
           </div>
-          <div className={styles.progressMeta}>
-            <span>{progress.startLabel}</span>
-            <span className={styles.progressNote}>{progress.note}</span>
-            <span>{progress.endLabel}</span>
+        )}
+        {hasGroups && (
+          <div className={styles.row}><span className={styles.rowLabel}>Группы</span><Groups groups={lesson.groups} /></div>
+        )}
+        {program && (
+          <div data-program className={styles.row}>
+            <span className={styles.rowLabel}>{lesson.program ? 'Программа' : 'Уровень'}</span>
+            <span className={`${styles.rowValue} ${styles.programValue}`} title={program}>{program}</span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </article>
   );
 }

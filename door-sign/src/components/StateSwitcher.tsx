@@ -11,17 +11,9 @@ export interface StateSwitcherProps {
 export function StateSwitcher({ scenarios, value, onChange }: StateSwitcherProps) {
   return (
     <div className={styles.switcher} role="group" aria-label="Состояние таблички (разработка)">
-      {scenarios.map((s) => (
-        <button
-          key={s.id}
-          type="button"
-          className={`${styles.button} ${s.id === value ? styles.active : ''}`}
-          aria-pressed={s.id === value}
-          onClick={() => onChange(s.id)}
-        >
-          {s.label}
-        </button>
-      ))}
+      <select aria-label="Тестовый сценарий" value={value} onChange={e => onChange(e.target.value)}>
+        {scenarios.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+      </select>
     </div>
   );
 }

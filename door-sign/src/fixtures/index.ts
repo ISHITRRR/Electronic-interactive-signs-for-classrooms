@@ -12,16 +12,29 @@ import noMoreClasses from './no-more-classes.json';
 import longNames from './long-names.json';
 import parallelLong from './parallel-long.json';
 
+import manyGroups from './many-groups.json';
+import sixLong from './six-long.json';
+import sixLessons from './six-lessons.json';
+import { weekSnapshot } from './week';
+
 export interface FixtureScenario {
   id: string;
   /** Подпись кнопки в переключателе. */
   label: string;
   /** Ответ сервера; null — имитация ошибки связи (состояние NO_DATA). */
   response: unknown | null;
+  now?: string;
+  freeAllDay?: boolean;
+  scheduleImportedAt?: string;
 }
 
 /** Время, на которое «сняты» фикстуры. В режиме фикстур часы стоят на нём. */
 export const FIXTURE_NOW = '2026-10-07T16:00:00+07:00';
+
+function weekly(id: string, label: string, date: string, time: string): FixtureScenario {
+  const response = weekSnapshot(date, time);
+  return { id, label, response, now: response.updated_at };
+}
 
 export const FIXTURE_SCENARIOS: FixtureScenario[] = [
   { id: 'occupied', label: 'Занято', response: occupied },
@@ -32,4 +45,25 @@ export const FIXTURE_SCENARIOS: FixtureScenario[] = [
   // Проверка вёрстки на неудобных данных.
   { id: 'long-names', label: 'Длинные названия', response: longNames },
   { id: 'parallel-long', label: 'Три пары, длинные', response: parallelLong },
+  { id: 'many-groups', label: '20 групп', response: manyGroups },
+  { id: 'six-lessons', label: '6 пар', response: sixLessons },
+  { id: 'six-long', label: '6 длинных пар', response: sixLong },
+  weekly('week-long', '24.11 09:00', '24.11.2026', '09:00'),
+  weekly('week-break', '24.11 10:10', '24.11.2026', '10:10'),
+  weekly('week-end', '24.11 20:10', '24.11.2026', '20:10'),
+  weekly('week-parallel', '25.11 11:00', '25.11.2026', '11:00'),
+  weekly('week-window', '26.11 13:00', '26.11.2026', '13:00'),
+  weekly('week-parallel-2', '26.11 15:00', '26.11.2026', '15:00'),
+  {
+    id: 'free-all-day', label: 'Свободно весь день', freeAllDay: true,
+    response: { ...noMoreClasses, auditorium: occupied.auditorium, busy_until: null },
+  },
+  {
+    id: 'old-schedule', label: 'Расписание давно не обновлялось',
+    response: occupied, scheduleImportedAt: '2026-10-07T12:10:00+07:00',
+  },
+  {
+    id: 'expired-schedule', label: 'Расписание старше 24 часов',
+    response: occupied, scheduleImportedAt: '2026-10-06T15:59:00+07:00',
+  },
 ];

@@ -15,6 +15,7 @@ const roomId = resolveRoomId(window.location.search, ROOM_ID);
 export default function App() {
   const [fixtureId, setFixtureId] = useState(FIXTURE_SCENARIOS[0].id);
   const isFixtures = DATA_SOURCE === 'fixtures';
+  const fixture = isFixtures ? FIXTURE_SCENARIOS.find(s => s.id === fixtureId) : undefined;
 
   const { data } = useScheduleData(roomId, {
     source: DATA_SOURCE,
@@ -37,7 +38,9 @@ export default function App() {
       <DoorSign
         data={data}
         scheduleUrl={scheduleUrl}
-        frozenNow={isFixtures ? FIXTURE_NOW : undefined}
+        frozenNow={isFixtures ? fixture?.now ?? FIXTURE_NOW : undefined}
+        freeAllDay={fixture?.freeAllDay}
+        scheduleImportedAt={fixture?.scheduleImportedAt}
       />
       {isFixtures && (
         <StateSwitcher scenarios={FIXTURE_SCENARIOS} value={fixtureId} onChange={setFixtureId} />

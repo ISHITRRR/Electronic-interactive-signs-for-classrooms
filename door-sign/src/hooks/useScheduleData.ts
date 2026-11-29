@@ -4,7 +4,7 @@ import type { DataSource } from '../config';
 import { fetchSchedule } from '../api/client';
 import { mapSchedule } from '../api/mapSchedule';
 import { decideOnFailure, nextPollDelay, noDataFor, POLL_INTERVAL_MS } from '../api/polling';
-import { FIXTURE_SCENARIOS } from '../fixtures';
+import { FIXTURE_NOW, FIXTURE_SCENARIOS } from '../fixtures';
 
 export interface UseScheduleDataOptions {
   /** Откуда брать данные: живой сервер или фикстуры. */
@@ -36,10 +36,17 @@ function asError(err: unknown): Error {
 function fromFixture(roomId: string, fixtureId: string | undefined) {
   const scenario = FIXTURE_SCENARIOS.find((s) => s.id === fixtureId) ?? FIXTURE_SCENARIOS[0];
   if (scenario.response === null) {
-    return { data: noDataFor(roomId), error: new Error('Фикстура: имитация обрыва связи') };
+    // Имитация обрыва после успешной загрузки обычного сценария этой аудитории.
+    const baseline = mapSchedule(FIXTURE_SCENARIOS[0].response);
+    const previous = baseline.roomName === roomId ? baseline : undefined;
+    return { data: noDataFor(roomId, previous), error: new Error('Фикстура: имитация обрыва связи') };
   }
   try {
-    return { data: mapSchedule(scenario.response), error: null };
+    const data = mapSchedule(scenario.response);
+    const age = scenario.scheduleImportedAt
+      ? Date.parse(scenario.now ?? FIXTURE_NOW) - Date.parse(scenario.scheduleImportedAt)
+      : 0;
+    return { data: age > 24 * 60 * 60_000 ? noDataFor(roomId, data) : data, error: null };
   } catch (err) {
     return { data: noDataFor(roomId), error: asError(err) };
   }

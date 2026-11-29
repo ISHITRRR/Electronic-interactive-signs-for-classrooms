@@ -36,10 +36,7 @@ export function SignFooter({ roomName, scheduleUrl, qrSrc }: SignFooterProps) {
         ) : (
           <img className={styles.qrImg} src={qrSrc} alt={alt} width={995} height={962} />
         )}
-        <div className={styles.qrText}>
-          <span className={styles.qrTitle}>Расписание аудитории</span>
-          <span className={styles.qrSub}>Наведите камеру телефона, чтобы открыть</span>
-        </div>
+        <span className={styles.qrTitle}>Расписание аудитории</span>
       </div>
     </footer>
   );

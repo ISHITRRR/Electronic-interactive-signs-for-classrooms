@@ -18,7 +18,7 @@ export function FreeCard({ headline, time, sub }: FreeCardProps) {
         {time && (
           <>
             {' '}
-            <span className={styles.freeTime}>{time}</span>
+            {time}
           </>
         )}
       </p>
