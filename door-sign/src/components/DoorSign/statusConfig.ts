@@ -18,12 +18,12 @@ export function currentOccupationEnd(lessons: Lesson[]): number {
 }
 
 export function getStatusView(data: ScheduleData, freeAllDay = false): StatusView {
-  const currentEnd = currentOccupationEnd(data.currentLessons);
+  const busyEnd = data.busyUntil ? Date.parse(data.busyUntil) : currentOccupationEnd(data.currentLessons);
   const byStatus: Record<RoomStatus, () => StatusView> = {
     OCCUPIED: () => ({
       tone: 'busy',
       label: 'ЗАНЯТО',
-      sub: Number.isFinite(currentEnd) ? `до ${formatTime(new Date(currentEnd))}` : 'идёт занятие',
+      sub: Number.isFinite(busyEnd) ? `до ${formatTime(new Date(busyEnd))}` : 'идёт занятие',
     }),
     FREE_UNTIL_NEXT: () => ({
       tone: 'free',
