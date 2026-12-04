@@ -2,6 +2,7 @@ import styles from './DoorSign.module.css';
 import type { Lesson } from '../../types/schedule';
 import { formatRange } from '../../utils/time';
 import { Groups } from './Groups';
+import { lessonsWord } from './lessonStack';
 
 const specialKind = /экзамен|консультац|пересдач|мероприят/i;
 const regularKind = /^(лекция|практика|лабораторная работа|семинар)$/i;
@@ -28,36 +29,40 @@ interface LessonCardProps {
   lesson: Lesson;
   variant: 'current' | 'next';
   breakLabel?: string;
+  remaining?: number;
 }
 
-export function LessonCard({ lesson, variant, breakLabel }: LessonCardProps) {
+export function LessonCard({ lesson, variant, breakLabel, remaining = 0 }: LessonCardProps) {
   const range = formatRange(lesson.startTime, lesson.endTime);
   const title = <h2 className={styles.lessonDiscipline} title={lesson.discipline}>{lesson.discipline}</h2>;
   const hasGroups = lesson.groups.length > 0;
 
   if (variant === 'next') {
     return (
-      <article className={`${styles.lesson} ${styles.lessonNext}`} aria-label="Следующее занятие">
-        <div className={styles.nextTiming}>
-          <span className={styles.nextLabel}>Далее</span>
-          <span className={styles.lessonTime}>{range}</span>
-          {breakLabel && <span className={styles.breakLabel}>{breakLabel}</span>}
-        </div>
-        <div className={styles.nextContent}>
-          <div className={styles.nextDetails}>
-            {title}
-            {(lesson.teacher || hasGroups) && (
-              <div className={styles.nextMeta}>
-                {lesson.teacher && (
-                  <span className={styles.nextTeacher} title={lesson.teacher}>{lesson.teacher}{hasGroups ? ' ·' : ''}</span>
-                )}
-                {hasGroups && <Groups groups={lesson.groups} />}
-              </div>
-            )}
+      <div>
+        <article className={`${styles.lesson} ${styles.lessonNext}`} aria-label="Следующее занятие">
+          <div className={styles.nextTiming}>
+            <span className={styles.nextLabel}>Далее</span>
+            <span className={styles.lessonTime}>{range}</span>
+            {breakLabel && <span className={styles.breakLabel}>{breakLabel}</span>}
           </div>
-          <Kind type={lesson.type} specialOnly />
-        </div>
-      </article>
+          <div className={styles.nextContent}>
+            <div className={styles.nextDetails}>
+              {title}
+              {(lesson.teacher || hasGroups) && (
+                <div className={styles.nextMeta}>
+                  {lesson.teacher && (
+                    <span className={styles.nextTeacher} title={lesson.teacher}>{lesson.teacher}{hasGroups ? ' ·' : ''}</span>
+                  )}
+                  {hasGroups && <Groups groups={lesson.groups} />}
+                </div>
+              )}
+              {remaining > 0 && <p className={styles.nextMore}>и ещё {remaining} {lessonsWord(remaining)}</p>}
+            </div>
+            <Kind type={lesson.type} specialOnly />
+          </div>
+        </article>
+      </div>
     );
   }
 

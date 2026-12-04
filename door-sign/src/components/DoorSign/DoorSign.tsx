@@ -40,6 +40,7 @@ function minutesUntilNext(data: ScheduleData, now: Date) {
 
 function renderLessons(data: ScheduleData, now: Date, shortBreak: boolean, freeAllDay: boolean): ReactNode {
   const next = data.nextLesson;
+  const remainingNext = (data.nextLessons?.length ?? 1) - 1;
   switch (data.status) {
     case 'OCCUPIED': {
       const currentEnd = currentOccupationEnd(data.currentLessons);
@@ -53,7 +54,7 @@ function renderLessons(data: ScheduleData, now: Date, shortBreak: boolean, freeA
             ? <CurrentLessons lessons={data.currentLessons} />
             : <PlaceholderCard title="Занятие не указано" sub="Данные расписания неполные" />}
           {next
-            ? <LessonCard lesson={next} variant="next" breakLabel={breakLabel} />
+            ? <LessonCard lesson={next} variant="next" breakLabel={breakLabel} remaining={remainingNext} />
             : <PlaceholderCard next title="Это последнее занятие" sub="дальше аудитория свободна до конца дня" />}
         </>
       );
@@ -66,7 +67,7 @@ function renderLessons(data: ScheduleData, now: Date, shortBreak: boolean, freeA
             time={data.freeUntil ? formatTime(data.freeUntil) : undefined}
             sub={shortBreak ? `Следующая пара через ${minutesUntilNext(data, now)} мин` : 'Можно занять аудиторию до начала следующей пары'}
           />
-          {next ? <LessonCard lesson={next} variant="next" /> : <PlaceholderCard next title="Следующая пара не найдена" />}
+          {next ? <LessonCard lesson={next} variant="next" remaining={remainingNext} /> : <PlaceholderCard next title="Следующая пара не найдена" />}
         </>
       );
     }

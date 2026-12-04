@@ -15,7 +15,8 @@ import parallelLong from './parallel-long.json';
 import manyGroups from './many-groups.json';
 import sixLong from './six-long.json';
 import sixLessons from './six-lessons.json';
-import { weekSnapshot } from './week';
+import { weekFixture } from './week';
+import type { ApiLesson } from '../api/types';
 
 export interface FixtureScenario {
   id: string;
@@ -23,6 +24,7 @@ export interface FixtureScenario {
   label: string;
   /** Ответ сервера; null — имитация ошибки связи (состояние NO_DATA). */
   response: unknown | null;
+  additionalNextLessons?: ApiLesson[];
   now?: string;
   freeAllDay?: boolean;
   scheduleImportedAt?: string;
@@ -32,14 +34,21 @@ export interface FixtureScenario {
 export const FIXTURE_NOW = '2026-10-07T16:00:00+07:00';
 
 function weekly(id: string, label: string, date: string, time: string): FixtureScenario {
-  const response = weekSnapshot(date, time);
-  return { id, label, response, now: response.updated_at };
+  const snapshot = weekFixture(date, time);
+  return { id, label, ...snapshot, now: snapshot.response.updated_at };
 }
+
+const additionalNextLessons = [
+  { ...occupied.next_lesson, title: 'Базы данных', groups: ['8ПМ63'] },
+  { ...occupied.next_lesson, title: 'Компьютерные сети', groups: ['8ПМ64'] },
+];
 
 export const FIXTURE_SCENARIOS: FixtureScenario[] = [
   { id: 'occupied', label: 'Занято', response: occupied },
   { id: 'occupied-parallel', label: 'Две пары сразу', response: occupiedParallel },
   { id: 'free-until-next', label: 'Свободно до пары', response: freeUntilNext },
+  { id: 'occupied-next-parallel', label: 'Занято · далее 3 пары', response: occupied, additionalNextLessons },
+  { id: 'free-next-parallel', label: 'Свободно · далее 3 пары', response: freeUntilNext, additionalNextLessons },
   { id: 'no-more-classes', label: 'Занятий больше нет', response: noMoreClasses },
   { id: 'no-data', label: 'Нет связи', response: null },
   // Проверка вёрстки на неудобных данных.

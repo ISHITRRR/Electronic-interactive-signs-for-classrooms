@@ -42,7 +42,7 @@ function fromFixture(roomId: string, fixtureId: string | undefined) {
     return { data: noDataFor(roomId, previous), error: new Error('Фикстура: имитация обрыва связи') };
   }
   try {
-    const data = mapSchedule(scenario.response);
+    const data = mapSchedule(scenario.response, scenario.additionalNextLessons);
     const age = scenario.scheduleImportedAt
       ? Date.parse(scenario.now ?? FIXTURE_NOW) - Date.parse(scenario.scheduleImportedAt)
       : 0;

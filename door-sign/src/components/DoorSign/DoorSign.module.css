@@ -293,6 +293,12 @@
   border-radius: 14px;
   background: #f4f5f6;
 }
+.nextMore {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--green-dark);
+}
 .nextTiming {
   display: grid;
   align-content: center;
