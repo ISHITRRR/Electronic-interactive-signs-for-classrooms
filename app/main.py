@@ -178,10 +178,13 @@ def auditorium_status(auditorium_id: int, db: Session = Depends(get_db)):
 
     if current:
         status = "busy"
+        busy_until = busy_until_for(current, lessons)
     elif following:
         status = "free_until_next"
+        busy_until = None
     else:
         status = "no_more_classes"
+        busy_until = max((lesson.end for lesson in lessons), default=None)
 
     # Когда расписание этой аудитории получено в последний раз.
     # Неизвестно (null), если занятий нет или время не записано.
@@ -200,8 +203,7 @@ def auditorium_status(auditorium_id: int, db: Session = Depends(get_db)):
             "seats": auditorium.seats,
         },
         "status": status,
-        # конец текущей непрерывной цепочки пар; null, если аудитория не занята
-        "busy_until": iso(busy_until_for(current, lessons)) if current else None,
+        "busy_until": iso(busy_until) if busy_until else None,
         # когда получено расписание (не время запроса); null, если неизвестно
         "updated_at": iso(fetched_at) if fetched_at else None,
         # когда обработан этот запрос
