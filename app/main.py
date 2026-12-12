@@ -1,4 +1,7 @@
 from datetime import datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,6 +13,7 @@ from app.models import Auditorium, Lesson
 
 TOMSK = timezone(timedelta(hours=7))
 BUILDING = "Кибернетический центр"
+SNAPSHOT_DIR = os.getenv("TPU_SNAPSHOT_DIR")
 
 app = FastAPI(
     title="Door Plates API",
@@ -24,7 +28,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-Base.metadata.create_all(engine)
+if not SNAPSHOT_DIR:
+    Base.metadata.create_all(engine)
 
 def now_tomsk():
     # Текущее время в Томске (в базе время хранится без часового пояса)
@@ -124,7 +129,8 @@ def seed_test_data():
     finally:
         db.close()
 
-seed_test_data()
+if not SNAPSHOT_DIR:
+    seed_test_data()
 
 def lesson_to_dict(lesson):
     return {
@@ -152,6 +158,8 @@ async def root():
 
 @app.get("/auditoriums/{auditorium_id}/status")
 def auditorium_status(auditorium_id: int, db: Session = Depends(get_db)):
+    if SNAPSHOT_DIR:
+        return snapshot_status(auditorium_id)
     auditorium = db.get(Auditorium, auditorium_id)
     if auditorium is None:
         raise HTTPException(status_code=404, detail="Аудитория не найдена")
@@ -211,4 +219,51 @@ def auditorium_status(auditorium_id: int, db: Session = Depends(get_db)):
         "schedule_url": schedule_url(auditorium),
         "current_lessons": [lesson_to_dict(l) for l in current],
         "next_lesson": lesson_to_dict(following) if following else None,
+    }
+
+
+def snapshot_status(auditorium_id):
+    filename = Path(SNAPSHOT_DIR) / f"{auditorium_id}.json"
+    try:
+        snapshot = json.loads(filename.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Расписание аудитории ещё не загружено")
+    now = now_tomsk()
+    today = now.date().isoformat()
+    fetched = datetime.fromisoformat(snapshot["updated_at"]).astimezone(TOMSK).replace(tzinfo=None)
+    if not snapshot["first_day"] <= today <= snapshot["last_day"] or now - fetched > timedelta(hours=24):
+        raise HTTPException(status_code=503, detail="Расписание устарело")
+    today_lessons = []
+    for lesson in snapshot["lessons"]:
+        if lesson["date"] != now.strftime("%d.%m.%Y"):
+            continue
+        start, end = lesson["time"].split("-")
+        today_lessons.append({
+            "title": lesson["subject"], "kind": lesson["kind"],
+            "start": f"{today}T{start.zfill(5)}:00+07:00",
+            "end": f"{today}T{end.zfill(5)}:00+07:00",
+            "teacher": lesson["teacher"] or None,
+            "groups": lesson["groups"].split(", ") if lesson["groups"] else [],
+            "program": None, "level": None,
+        })
+    today_lessons.sort(key=lambda lesson: lesson["start"])
+    now_iso = iso(now)
+    current = [lesson for lesson in today_lessons if lesson["start"] <= now_iso < lesson["end"]]
+    following = next((lesson for lesson in today_lessons if lesson["start"] > now_iso), None)
+    if current:
+        status = "busy"
+        busy_until = max(lesson["end"] for lesson in current)
+        for lesson in today_lessons:
+            if lesson["start"] > busy_until:
+                break
+            busy_until = max(busy_until, lesson["end"])
+    elif following:
+        status, busy_until = "free_until_next", None
+    else:
+        status = "no_more_classes"
+        busy_until = max((lesson["end"] for lesson in today_lessons), default=None)
+    return {
+        "auditorium": {"id": auditorium_id, "building": snapshot["building"], "number": snapshot["room"]},
+        "status": status, "busy_until": busy_until, "updated_at": iso(fetched), "server_time": now_iso,
+        "schedule_url": snapshot["schedule_url"], "current_lessons": current, "next_lesson": following,
     }

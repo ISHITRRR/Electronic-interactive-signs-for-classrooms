@@ -1,0 +1,6 @@
+services:
+  tpu-sync:
+    environment:
+      TPU_KC: "1"
+    volumes:
+      - ./sync-tpu/sync.cjs:/app/sync.cjs:ro

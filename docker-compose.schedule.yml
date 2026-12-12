@@ -1,0 +1,23 @@
+services:
+  api:
+    environment:
+      TPU_SNAPSHOT_DIR: /schedule
+    volumes:
+      - tpu_schedule:/schedule:ro
+  frontend:
+    build:
+      args:
+        VITE_ROOM_ID: ${TPU_DEFAULT_ROOM_ID:-408}
+  tpu-sync:
+    build: ./sync-tpu
+    init: true
+    shm_size: 256mb
+    environment:
+      TPU_ROOM_IDS: ${TPU_ROOM_IDS:-408}
+      TPU_KC: ${TPU_KC:-0}
+    volumes:
+      - tpu_schedule:/schedule
+    restart: unless-stopped
+
+volumes:
+  tpu_schedule:
