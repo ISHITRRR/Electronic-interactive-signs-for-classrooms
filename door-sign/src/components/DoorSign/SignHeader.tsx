@@ -8,11 +8,12 @@ export interface SignHeaderProps {
   now: Date;
   /** Момент, на который сервер посчитал статус (ISO). */
   updatedAt?: string;
+  stale?: boolean;
   logoSrc: string;
 }
 
 /** Шапка: логотип ТПУ, корпус, часы и отметка обновления. */
-export function SignHeader({ building, now, updatedAt, logoSrc }: SignHeaderProps) {
+export function SignHeader({ building, now, updatedAt, stale = false, logoSrc }: SignHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.identity}>
@@ -34,7 +35,11 @@ export function SignHeader({ building, now, updatedAt, logoSrc }: SignHeaderProp
       <div className={styles.clock} aria-live="off">
         <div className={styles.clockTime}>{formatTime(now)}</div>
         <div className={styles.clockDate}>{formatDate(now)}</div>
-        {updatedAt && <div className={styles.clockUpdated}>обновлено {formatTime(updatedAt)}</div>}
+        {updatedAt && (
+          <div className={`${styles.clockUpdated} ${stale ? styles.clockStale : ''}`}>
+            обновлено {formatTime(updatedAt)}{stale && ' · возможны изменения'}
+          </div>
+        )}
       </div>
     </header>
   );

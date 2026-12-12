@@ -1,4 +1,4 @@
-import type { RoomStatus, ScheduleData } from '../../types/schedule';
+import type { Lesson, RoomStatus, ScheduleData } from '../../types/schedule';
 import { formatTime } from '../../utils/time';
 
 /** Тон плашки статуса: красная / зелёная / серая. */
@@ -13,22 +13,27 @@ export interface StatusView {
 }
 
 /** Описание плашки статуса. Единственное место, где живут эти тексты. */
-export function getStatusView(data: ScheduleData): StatusView {
+export function currentOccupationEnd(lessons: Lesson[]): number {
+  return Math.max(...lessons.map(lesson => Date.parse(lesson.endTime)));
+}
+
+export function getStatusView(data: ScheduleData, freeAllDay = false): StatusView {
+  const busyEnd = data.busyUntil ? Date.parse(data.busyUntil) : currentOccupationEnd(data.currentLessons);
   const byStatus: Record<RoomStatus, () => StatusView> = {
     OCCUPIED: () => ({
       tone: 'busy',
       label: 'ЗАНЯТО',
-      sub: data.busyUntil ? `занятия идут до ${formatTime(data.busyUntil)}` : 'идёт занятие',
+      sub: Number.isFinite(busyEnd) ? `до ${formatTime(new Date(busyEnd))}` : 'идёт занятие',
     }),
     FREE_UNTIL_NEXT: () => ({
       tone: 'free',
       label: 'СВОБОДНО',
-      sub: data.freeUntil ? `следующая пара в ${formatTime(data.freeUntil)}` : 'до следующей пары',
+      sub: data.freeUntil ? `до ${formatTime(data.freeUntil)}` : 'до следующей пары',
     }),
     NO_MORE_CLASSES: () => ({
       tone: 'free',
       label: 'СВОБОДНО',
-      sub: 'занятий сегодня больше нет',
+      sub: freeAllDay ? 'весь день' : 'до конца дня',
     }),
     NO_DATA: () => ({
       tone: 'idle',

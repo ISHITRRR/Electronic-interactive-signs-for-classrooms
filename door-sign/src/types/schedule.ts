@@ -57,6 +57,8 @@ export interface ScheduleData {
   currentLessons: Lesson[];
   /** Ближайшее следующее занятие сегодня. */
   nextLesson?: Lesson;
+  /** Занятия с тем же началом, если источник предоставляет весь ближайший слот. */
+  nextLessons?: Lesson[];
   /** До какого момента аудитория свободна (ISO). Для FREE_UNTIL_NEXT. */
   freeUntil?: string;
   /** До какого момента аудитория занята (ISO). Для OCCUPIED. */

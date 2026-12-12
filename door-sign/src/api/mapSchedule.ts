@@ -1,5 +1,5 @@
 import type { Lesson, RoomStatus, ScheduleData } from '../types/schedule';
-import type { ApiScheduleResponse, ApiStatus } from './types';
+import type { ApiLesson, ApiScheduleResponse, ApiStatus } from './types';
 
 /** Ответ сервера не похож на расписание — показываем NO_DATA, а не мусор. */
 export class InvalidScheduleError extends Error {
@@ -101,7 +101,7 @@ export function mergeSameLessons(lessons: Lesson[]): Lesson[] {
  * неизвестный статус, нет номера аудитории, битые даты. Хук ловит ошибку
  * и переводит табличку в NO_DATA.
  */
-export function mapSchedule(raw: unknown): ScheduleData {
+export function mapSchedule(raw: unknown, additionalNextLessons?: readonly ApiLesson[]): ScheduleData {
   if (!isObject(raw)) throw new InvalidScheduleError('ответ не объект');
   const api = raw as Partial<ApiScheduleResponse> & Record<string, unknown>;
 
@@ -121,7 +121,16 @@ export function mapSchedule(raw: unknown): ScheduleData {
         : [],
   );
 
-  const nextLesson = api.next_lesson ? mapLesson(api.next_lesson, 'next_lesson') : undefined;
+  const next = api.next_lesson ? mapLesson(api.next_lesson, 'next_lesson') : undefined;
+  const nextLessons = next && additionalNextLessons
+    ? mergeSameLessons([
+        next,
+        ...additionalNextLessons
+          .filter(lesson => Date.parse(lesson.start) === Date.parse(next.startTime))
+          .map((lesson, i) => mapLesson(lesson, `additionalNextLessons[${i}]`)),
+      ])
+    : undefined;
+  const nextLesson = nextLessons?.[0] ?? next;
 
   // Статус «занято» без единой пары показать нечем — это противоречие в данных.
   if (status === 'OCCUPIED' && currentLessons.length === 0) {
@@ -138,6 +147,7 @@ export function mapSchedule(raw: unknown): ScheduleData {
     capacity: typeof seats === 'number' && seats > 0 ? seats : undefined,
     currentLessons,
     nextLesson,
+    ...(nextLessons && { nextLessons }),
     // Отдельного поля «свободно до» сервер не отдаёт: это начало следующей пары.
     freeUntil: status === 'FREE_UNTIL_NEXT' ? nextLesson?.startTime : undefined,
     // busy_until сервер считает как конец последней пары дня — для занятой
