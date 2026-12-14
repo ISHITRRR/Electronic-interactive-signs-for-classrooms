@@ -1,3 +1,8 @@
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
+
+from app.resilience import call_with_retry
+
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timedelta, timezone
 
@@ -21,7 +26,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-Base.metadata.create_all(engine)
+@app.exception_handler(OperationalError)
+async def db_unavailable(request, exc):
+    #5xx фронт считает временной ошибкой и держит последние данные до 3 минут
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "База данных временно недоступна"},
+        headers={"Retry-After": "15"},
+    )
+
+# БД может стартовать позже API: повторяем с растущей паузой
+call_with_retry(
+    lambda: Base.metadata.create_all(engine),
+    retry_on=(OperationalError,),
+    attempts=10,
+    base_delay=1,
+    max_delay=5,
+)
 
 def now_tomsk():
     #Текущее время в Томске без tzinfo (так время хранится в базе)
