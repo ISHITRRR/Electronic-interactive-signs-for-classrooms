@@ -36,7 +36,10 @@ async function readRoom(page, id, cycle, today) {
   await page.waitForFunction(() => {
     const subjects = [...document.querySelectorAll('#raspisanie-table td.cell span[data-title]')];
     return subjects.every(subject => subject.title || subject.textContent.trim());
-  }, null, { timeout: 12000 });
+  }, null, { timeout: 12000 }).catch(error => {
+    if (error.name !== 'TimeoutError') throw error;
+    console.warn('Аудитория ' + id + ': не все названия загрузились');
+  });
   const snapshot = await table.evaluate((element) => {
     const text = node => node?.textContent.trim() || '';
     const days = [...element.querySelectorAll('thead th')].slice(1).map(header => {
@@ -58,15 +61,20 @@ async function readRoom(page, id, cycle, today) {
           if (child.tagName === 'HR') parts.push([]);
           else parts.at(-1).push(child);
         }
-        return parts.filter(part => part.some(node => text(node))).map(part => {
+        const entries = parts.filter(part => part.some(node => text(node))).map(part => {
           const subject = part.map(node => node.matches('span[data-title]') ? node : node.querySelector('span[data-title]')).find(Boolean);
           const kind = part.map(node => node.querySelector('b[title]')).find(Boolean);
           let title = subject?.title?.trim() || text(subject);
-          if (!subject && kind && part.length === 1) {
+          if (kind) {
             const label = text(kind);
-            const plain = text(part[0]);
-            const suffix = `(${label})`;
-            if (label && plain.endsWith(suffix)) title = plain.slice(0, -suffix.length).trim();
+            // У события название стоит перед типом, а значки ВКС могут идти отдельным блоком.
+            const block = part.find(node => node.contains(kind));
+            const plain = text(block).replace(/\s+/g, ' ');
+            const end = plain.indexOf('(' + label + ')');
+            const event = end < 0 ? '' : plain.slice(0, end).trim();
+            if (event && (!title || /^(КТ|РТ)$/i.test(label) && /рубежное тестирование/i.test(event))) {
+              title = event;
+            }
           }
           const links = part.flatMap(node => [...node.querySelectorAll('a[href]')]);
           const names = prefix => [...new Set(links.filter(link => link.getAttribute('href').startsWith(prefix)).map(text))];
@@ -78,9 +86,9 @@ async function readRoom(page, id, cycle, today) {
               copy.querySelectorAll('a, br, b[title]').forEach(element => element.remove());
               return text(copy);
             }).filter(Boolean).join(' ');
-            title = details || 'Название не указано';
+            title = details;
           }
-          if (!title) throw new Error('Название занятия не распознано');
+          if (!title) title = 'Занятие не распознано';
           return {
             date: days[index].split('-').reverse().join('.'),
             number: null,
@@ -97,6 +105,21 @@ async function readRoom(page, id, cycle, today) {
             subgroup: '',
           };
         });
+        // ТПУ иногда повторяет только группу и второго преподавателя после <hr>.
+        const result = [];
+        for (const entry of entries) {
+          const previous = result.at(-1);
+          if (entry.subject === 'Занятие не распознано' && !entry.kind && entry.teacher &&
+              entry.groups && previous?.groups === entry.groups &&
+              previous.subject !== 'Занятие не распознано') {
+            previous.teacher = [...new Set([previous.teacher, entry.teacher]
+              .flatMap(value => value.split(', ')).filter(Boolean))].join(', ');
+            previous.remote ||= entry.remote;
+          } else {
+            result.push(entry);
+          }
+        }
+        return result;
       });
     });
     const sunday = new Date(`${days[0]}T00:00:00Z`);
